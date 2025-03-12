@@ -11,7 +11,7 @@ const warning = ref(null);
 const success = ref(null);
 const error_exists = ref(null);
 
-// methods section
+// methods section add
 const props = defineProps({
   isDialogVisible: {
     type: Boolean,
