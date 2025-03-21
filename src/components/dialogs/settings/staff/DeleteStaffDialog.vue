@@ -70,7 +70,7 @@ const deleted = async() => {
     });
     
     console.log(resp);
-    success.value = "El usuario se ha eliminado correctamente";
+    success.value = "El usuario se ha actualizado correctamente";
     emit('deleteUser', user_selected.value);
     emit('update:isDialogVisible', false);
   } catch (error) {
@@ -90,7 +90,8 @@ const deleted = async() => {
 
 onMounted(() => {
   user_selected.value = props.userSelected;
-  console.log(user_selected.value);
+  // Properly log the is_active property
+  console.log("Usuario seleccionado:", user_selected.value, "Estado activo:", user_selected.value?.is_active);
 })
 </script>
 
@@ -106,10 +107,10 @@ onMounted(() => {
 
       <VCardText class="dialog-content">
         <h4 class="dialog-title" v-if="user_selected">
-          Eliminar Usuario: {{ user_selected.id }}
+          {{ user_selected.is_active ? 'Desactivar' : 'Activar' }} Usuario: {{ user_selected.id }}
         </h4>
         <p v-if="user_selected" class="dialog-message">
-          ¿Estás seguro de eliminar el USUARIO "{{ user_selected.full_name }}"?
+          ¿Estás seguro de {{ user_selected.is_active ? 'eliminar' : 'activar' }} el USUARIO "{{ user_selected.full_name }}"?
         </p>
         <VAlert type="error" class="mt-3" v-if="error_exists">
           <strong>{{ error_exists }}</strong>
@@ -127,8 +128,12 @@ onMounted(() => {
       </VCardText>
 
       <VCardActions class="dialog-actions">
-        <VBtn color="error" @click="deleted">
-          Eliminar
+        <VBtn 
+          v-if="user_selected" 
+          :color="user_selected.is_active ? 'error' : 'success'" 
+          @click="deleted"
+        >
+          {{ user_selected.is_active ? 'Eliminar' : 'Activar' }}
         </VBtn>
       </VCardActions>
     </VCard>

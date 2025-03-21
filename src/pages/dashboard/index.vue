@@ -5,20 +5,17 @@
       <VCardItem>
         <template #prepend>
           <VAvatar
-            color="primary"
             size="large"
             variant="tonal"
             class="welcome-avatar"
           >
-            <VIcon
-              size="32"
-              icon="tabler-user"
-            />
+            <VImg v-if="userAvatar" :src="userAvatar" />
+            <VIcon v-else size="32" icon="tabler-user" />
           </VAvatar>
         </template>
         
         <VCardTitle class="text-h4 font-weight-bold">
-          ¡Bienvenido de nuevo!
+          ¡Bienvenido de nuevo, {{ userDisplayName }}!
         </VCardTitle>
         <VCardSubtitle class="mt-1 text-subtitle-1">
           {{ getCurrentDateTime() }}
@@ -29,6 +26,7 @@
         Nos alegra verte de nuevo en el sistema. Aquí tienes un resumen de tu actividad reciente.
       </VCardText>
     </VCard>
+    <!-- Resto del código permanece igual -->
     <!-- Accesos rápidos -->
     <VCard class="mb-6" elevation="2">
       <VCardTitle class="d-flex align-center py-3 px-5">
@@ -151,10 +149,32 @@
 </template>
   
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
+
+// Referencias para datos del usuario
+const userAvatar = ref(null)
+const userDisplayName = ref('Usuario')
+
+// Cargar datos del usuario desde localStorage al montar el componente
+onMounted(() => {
+  try {
+    const userDataStr = localStorage.getItem('user')
+    if (userDataStr) {
+      const userData = JSON.parse(userDataStr)
+      if (userData.avatar_url) {
+        userAvatar.value = userData.avatar_url
+      }
+      if (userData.name) {
+        userDisplayName.value = userData.name
+      }
+    }
+  } catch (error) {
+    console.error('Error al cargar datos del usuario:', error)
+  }
+})
 
 // Simulación de datos de usuario - Reemplazar con datos reales de autenticación
 const userName = ref('Usuario')
@@ -236,12 +256,21 @@ definePage({
   padding-bottom: 24px;
 }
 
+/* Reglas para la tarjeta de bienvenida */
 .welcome-card {
-  background: linear-gradient(135deg, var(--v-theme-primary), var(--v-theme-info));
-  color: white;
   border-radius: 12px;
   overflow: hidden;
   position: relative;
+}
+
+.v-theme--light .welcome-card {
+  background: linear-gradient(135deg, var(--v-theme-primary), var(--v-theme-info));
+  color: white;
+}
+
+.v-theme--dark .welcome-card {
+  background: linear-gradient(135deg, var(--v-theme-primary), var(--v-theme-info));
+  color: white;
 }
 
 .welcome-card::before {
@@ -260,9 +289,17 @@ definePage({
   border: 2px solid rgba(255, 255, 255, 0.7);
 }
 
-.welcome-card :deep(.v-card-title),
-.welcome-card :deep(.v-card-subtitle),
-.welcome-card :deep(.v-card-text) {
+/* Aseguramos que el texto sea legible en ambos temas */
+.v-theme--light .welcome-card :deep(.v-card-title),
+.v-theme--light .welcome-card :deep(.v-card-subtitle),
+.v-theme--light .welcome-card :deep(.v-card-text) {
+  color: white !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.v-theme--dark .welcome-card :deep(.v-card-title),
+.v-theme--dark .welcome-card :deep(.v-card-subtitle),
+.v-theme--dark .welcome-card :deep(.v-card-text) {
   color: white !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }

@@ -15,6 +15,7 @@ initCore()
 initConfigStore()
 
 const configStore = useConfigStore()
+import AppSnackbar from '@/components/AppSnackbar.vue';
 </script>
 
 <template>
@@ -26,4 +27,7 @@ const configStore = useConfigStore()
       <ScrollToTop />
     </VApp>
   </VLocaleProvider>
+  
+  <!-- Add the global snackbar component -->
+  <AppSnackbar />
 </template>

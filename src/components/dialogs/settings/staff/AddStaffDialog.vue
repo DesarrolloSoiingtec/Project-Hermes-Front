@@ -37,16 +37,8 @@ const form = ref({
   password: '',
 });
 
-const type_documents = [
-  'CÉDULA DE CIUDADANÍA',
-  'TARJETA DE IDENTIDAD',
-  'REGISTRO CIVIL',
-  'CÉDULA DE EXTRANJERÍA',
-  'PASAPORTE',
-  'PERMISO ESPECIAL DE PERMANENCIA',
-  'DOCUMENTO DE IDENTIFICACIÓN EXTRANJERO',
-  'NÚMERO DE IDENTIFICACIÓN TRIBUTARIA'
-];
+// Changed to ref for reactivity like in EditStaffDialog
+const type_documents = ref([]);
 
 const genderOptions = [
   { title: 'Masculino', value: 'M' },
@@ -61,9 +53,80 @@ const error_details = ref(null);
 const loading = ref(false);
 const FILE_AVATAR = ref(null);
 const IMAGEN_PREVIZUALIZA = ref(null);
-const rolesList = ref([]);
+const roles = ref([]);
 
-const url = '/aB3dE-F1Gh2-IjK3L-MnOp4-QrSt5/staffs';
+const url = '/aB3dE-F1Gh2-IjK3L-MnOp4-QrSt5/staffs/create';
+
+// Helper function to convert document type to appropriate code
+const getDocumentCode = (documentType) => {
+  switch(documentType) {
+    case 'REGISTRO CIVIL':
+    case 'R.C.':
+      return 'R.C.';
+    case 'TARJETA DE IDENTIDAD':
+    case 'T.I.':
+      return 'T.I.';
+    case 'CÉDULA DE CIUDADANÍA':
+    case 'C.C.':
+      return 'C.C.';
+    case 'CÉDULA DE EXTRANJERÍA':
+    case 'C.E.':
+      return 'C.E.';
+    case 'PASAPORTE':
+    case 'P.':
+      return 'P.';
+    case 'PERMISO POR PROTECCIÓN TEMPORAL':
+    case 'P.P.T.':
+      return 'P.P.T.';
+    default:
+      return documentType; // Return original if no match
+  }
+};
+
+// Added fetchDocumentTypes function from EditStaffDialog
+const fetchDocumentTypes = async () => {
+  try {
+    const response = await $api('/zX7yW-V8uT6-SrQ9P-LmNo3-KjHg1/documents', {
+      method: 'GET',
+      onResponseError({ response }) {
+        console.error('Error fetching document types:', response);
+      }
+    });
+    
+    console.log('Document types response:', response);
+    
+    if (response && Array.isArray(response)) {
+      // The response is directly an array of document types
+      // Convert all document names to uppercase
+      type_documents.value = response.map(doc => ({
+        ...doc,
+        name: doc.name.toUpperCase()
+      }));
+    } else {
+      console.warn('Unexpected response format for document types:', response);
+      // Fallback to default values (in uppercase)
+      type_documents.value = [
+        { name: 'DNI', code: 'DNI' },
+        { name: 'PASAPORTE', code: 'PASAPORTE' },
+        { name: 'CARNET DE EXTRANJERIA', code: 'CARNET DE EXTRANJERIA' }
+      ].map(doc => ({
+        ...doc,
+        name: doc.name.toUpperCase()
+      }));
+    }
+  } catch (error) {
+    console.error('Failed to fetch document types:', error);
+    // Fallback to default values on error (in uppercase)
+    type_documents.value = [
+      { name: 'DNI', code: 'DNI' },
+      { name: 'PASAPORTE', code: 'PASAPORTE' },
+      { name: 'CARNET DE EXTRANJERIA', code: 'CARNET DE EXTRANJERIA' }
+    ].map(doc => ({
+      ...doc,
+      name: doc.name.toUpperCase()
+    }));
+  }
+};
 
 const store = async () => {
   warning.value = null;
@@ -114,12 +177,15 @@ const store = async () => {
   }
 
   let formData = new FormData();
+
   formData.append("name", form.value.name);
   formData.append("lastname", form.value.lastname);
   formData.append("email", form.value.email);
-  if (form.value.type_document) {
-    formData.append("type_document", form.value.type_document);
-  }
+  if(form.value.type_document){
+        // Convert document type to appropriate code
+        const documentCode = getDocumentCode(form.value.type_document);
+        formData.append("type_document", documentCode);
+    }
   if (form.value.document_number) {
     formData.append("document_number", form.value.document_number);
   }
@@ -130,9 +196,12 @@ const store = async () => {
   if (form.value.birthday) {
     formData.append("birthday", form.value.birthday);
   }
-  formData.append("imagen", FILE_AVATAR.value);
+  if(FILE_AVATAR.value){
+      formData.append("imagen",FILE_AVATAR.value);
+  }
 
   try {
+    success.value = null; // Reset success message
     const resp = await $api(url, {
       method: 'POST',
       body: formData,
@@ -154,31 +223,49 @@ const store = async () => {
       }
     });
 
-    if (resp.message == 403) {
+    console.log("Full server response:", resp);
+
+    if(resp.message == 403){
       warning.value = resp.message_text;
     } else {
       success.value = "El usuario se ha creado correctamente";
       setTimeout(() => {
-        emit('addUser', resp.user);
-        emit('update:isDialogVisible', false);
-        // Limpiar formulario
-        form.value = {
-          name: '',
-          lastname: '',
-          email: '',
-          phone: '',
-          type_document: 'Seleccionar',
-          document_number: '',
-          birthday: '',
-          gender: '',
-          role_id: '',
-          password: '',
-        };
-        FILE_AVATAR.value = null;
-        IMAGEN_PREVIZUALIZA.value = null;
-        warning.value = null;
-        error_exists.value = null;
-        success.value = null;
+        // Check if resp contains user data directly or in a different property
+        let userData = null;
+        if (resp.user && resp.user.id) {
+          userData = resp.user;
+        } else if (resp.data && resp.data.id) {
+          userData = resp.data;
+        } else if (resp.id) {
+          userData = resp;
+        }
+        
+        if (userData) {
+          emit('addUser', resp.user);
+          emit('update:isDialogVisible', false);
+          // Limpiar formulario
+          form.value = {
+            name: '',
+            lastname: '',
+            email: '',
+            phone: '',
+            type_document: 'Seleccionar',
+            document_number: '',
+            birthday: '',
+            gender: '',
+            role_id: '',
+            password: '',
+          };
+          FILE_AVATAR.value = null;
+          IMAGEN_PREVIZUALIZA.value = null;
+          warning.value = null;
+          error_exists.value = null;
+          success.value = null;
+        } else {
+          console.error('Response user data is invalid:', resp);
+          error_exists.value = "Error: Los datos del usuario recibidos son inválidos";
+          loading.value = false;
+        }
       }, 1500);
     }
   } catch (error) {
@@ -197,26 +284,24 @@ const store = async () => {
   }
 };
 
+// Updated loadFile function to match EditCredentialsDialog implementation
 const loadFile = ($event) => {
-  const file = $event.target.files[0];
-  if (!file) return;
-  if (file.type.indexOf("image") < 0) {
-    FILE_AVATAR.value = null;
-    IMAGEN_PREVIZUALIZA.value = null;
-    warning.value = "SOLAMENTE PUEDEN SER ARCHIVOS DE TIPO IMAGEN";
-    return;
-  }
-  warning.value = '';
-  FILE_AVATAR.value = file;
-  let reader = new FileReader();
-  reader.readAsDataURL(file);
-  reader.onloadend = () => {
-    IMAGEN_PREVIZUALIZA.value = reader.result;
-  };
-};
+    if($event.target.files[0].type.indexOf("image") < 0){
+        FILE_AVATAR.value = null;
+        IMAGEN_PREVIZUALIZA.value = null;
+      warning.value = "SOLAMENTE PUEDEN SER ARCHIVOS DE TIPO IMAGEN";
+      return;
+    }
+    warning.value = '';
+    FILE_AVATAR.value = $event.target.files[0];
+    let reader = new FileReader();
+    reader.readAsDataURL(FILE_AVATAR.value);
+    reader.onloadend = () => IMAGEN_PREVIZUALIZA.value = reader.result;
+}
 
 onMounted(() => {
-  rolesList.value = props.roles;
+  fetchDocumentTypes(); // Call the new function to fetch document types
+  roles.value = props.roles;
 });
 </script>
 
@@ -258,7 +343,18 @@ onMounted(() => {
               <VTextField label="Teléfono" type="number" v-model="form.phone" placeholder="Ej: 99999999" prepend-inner-icon="ri-phone-line" density="comfortable" variant="outlined" />
             </VCol>
             <VCol cols="12" md="4">
-              <VSelect :items="type_documents" v-model="form.type_document" label="Tipo de documento" placeholder="Seleccionar tipo" prepend-inner-icon="ri-file-list-line" density="comfortable" variant="outlined" eager />
+              <VSelect 
+                :items="type_documents" 
+                v-model="form.type_document" 
+                label="Tipo de documento" 
+                placeholder="Seleccionar tipo" 
+                prepend-inner-icon="ri-file-list-line" 
+                density="comfortable" 
+                variant="outlined" 
+                eager
+                item-title="name"
+                item-value="code"
+              />
             </VCol>
             <VCol cols="12" md="4">
               <VTextField label="N° de documento" type="number" v-model="form.document_number" placeholder="Ej: 12345678" prepend-inner-icon="ri-file-text-line" density="comfortable" variant="outlined" />
@@ -280,7 +376,7 @@ onMounted(() => {
               <VSelect v-model="form.gender" :items="genderOptions" label="Género" item-title="title" item-value="value" placeholder="Seleccionar género" prepend-inner-icon="ri-men-line" density="comfortable" variant="outlined" eager />
             </VCol>
             <VCol cols="12" md="4">
-              <VSelect :items="rolesList" v-model="form.role_id" label="Rol" item-title="name" item-value="id" placeholder="Seleccionar Rol" prepend-inner-icon="ri-shield-user-line" density="comfortable" variant="outlined" eager />
+              <VSelect :items="roles" v-model="form.role_id" label="Rol" item-title="name" item-value="id" placeholder="Seleccionar Rol" prepend-inner-icon="ri-shield-user-line" density="comfortable" variant="outlined" eager />
             </VCol>
 
             <!-- Sección de credenciales -->

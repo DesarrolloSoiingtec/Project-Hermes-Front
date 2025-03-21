@@ -21,6 +21,12 @@ export default [
         icon: { icon: 'ri-circle-fill' },
         permission: 'view_user', // Necesita este permiso para acceder
       },
+      {
+        title: 'Empresa',
+        to: { name: 'company' },
+        icon: { icon: 'ri-circle-fill' },
+        permission: 'view_company', // Necesita este permiso para acceder
+      },
     ],
   },
 ];

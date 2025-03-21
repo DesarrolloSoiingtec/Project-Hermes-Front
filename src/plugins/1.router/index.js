@@ -49,6 +49,12 @@ const router = createRouter({
         component: () => import('@/pages/Permission/roles-permisos.vue'),
         meta: { permission: 'view_role' } // Agregar permiso
     },
+      {
+        path: '/company',
+        name: 'company',
+        component: () => import('@/pages/company/index.vue'),
+        meta: { permission: 'view_company' } // Agregar permiso
+    },
     {
         path: '/users',
         name: 'users',

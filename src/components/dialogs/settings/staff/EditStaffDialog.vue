@@ -33,18 +33,14 @@ const form = ref({
     lastname: null,
     email: null,
     phone: null,
-    type_document: 'DNI',
+    type_document: 'Seleccionar',
     document_number: null,
     birthday: null,
     gender: null,
     role_id: null,
     password: null,
 });
-const type_documents = [
-    'DNI',
-    'PASAPORTE',
-    'CARNET DE EXTRANJERIA'
-];
+const type_documents = ref([]); // Changed to ref for reactivity
 const genderOptions = [
     { title: 'Masculino', value: 'M' },
     { title: 'Femenino', value: 'F' }
@@ -58,6 +54,32 @@ const loading = ref(false);
 const FILE_AVATAR = ref(null);
 const IMAGEN_PREVIZUALIZA = ref(null);
 const roles = ref([]);
+
+// Helper function to convert document type to appropriate code
+const getDocumentCode = (documentType) => {
+  switch(documentType) {
+    case 'REGISTRO CIVIL':
+    case 'R.C.':
+      return 'R.C.';
+    case 'TARJETA DE IDENTIDAD':
+    case 'T.I.':
+      return 'T.I.';
+    case 'CÉDULA DE CIUDADANÍA':
+    case 'C.C.':
+      return 'C.C.';
+    case 'CÉDULA DE EXTRANJERÍA':
+    case 'C.E.':
+      return 'C.E.';
+    case 'PASAPORTE':
+    case 'P.':
+      return 'P.';
+    case 'PERMISO POR PROTECCIÓN TEMPORAL':
+    case 'P.P.T.':
+      return 'P.P.T.';
+    default:
+      return documentType; // Return original if no match
+  }
+};
 
 const update = async() => {
   warning.value = null;
@@ -94,9 +116,10 @@ const update = async() => {
 
     formData.append("name",form.value.name);
     formData.append("lastname",form.value.lastname);
-    formData.append("email",form.value.email);
     if(form.value.type_document){
-        formData.append("type_document",form.value.type_document);
+        // Convert document type to appropriate code
+        const documentCode = getDocumentCode(form.value.type_document);
+        formData.append("type_document", documentCode);
     }
     if(form.value.document_number){
         formData.append("document_number",form.value.document_number);
@@ -104,19 +127,12 @@ const update = async() => {
     formData.append("phone",form.value.phone);
     formData.append("gender",form.value.gender);
 
-    if(form.value.password){
-        formData.append("password",form.value.password);
-    }
-    formData.append("role_id",form.value.role_id);
     if(form.value.birthday){
         formData.append("birthday",form.value.birthday);
     }
-    if(FILE_AVATAR.value){
-        formData.append("imagen",FILE_AVATAR.value);
-    }
   try {
     success.value = null;
-    const resp = await $api('/aB3dE-F1Gh2-IjK3L-MnOp4-QrSt5/staffs/'+props.userSelected.id,{
+    const resp = await $api('/aB3dE-F1Gh2-IjK3L-MnOp4-QrSt5/staffs/edit/info/'+props.userSelected.id,{
         method: 'POST',
         body:formData,
         onResponseError({response}){
@@ -150,6 +166,7 @@ const update = async() => {
         warning.value = null;
         error_exists.value = null;
         emit('editUser', resp.user)
+        emit('update:isDialogVisible', false);
       }, 1500);
     }
   } catch (error) {
@@ -169,21 +186,53 @@ const update = async() => {
   }
 }
 
-const loadFile = ($event) => {
-    if($event.target.files[0].type.indexOf("image") < 0){
-        FILE_AVATAR.value = null;
-        IMAGEN_PREVIZUALIZA.value = null;
-      warning.value = "SOLAMENTE PUEDEN SER ARCHIVOS DE TIPO IMAGEN";
-      return;
+// traer información de los tipos de documentos
+const fetchDocumentTypes = async () => {
+  try {
+    const response = await $api('/zX7yW-V8uT6-SrQ9P-LmNo3-KjHg1/documents', {
+      method: 'GET',
+      onResponseError({ response }) {
+        console.error('Error fetching document types:', response);
+      }
+    });
+    
+    console.log('Document types response:', response);
+    
+    if (response && Array.isArray(response)) {
+      // The response is directly an array of document types
+      // Convert all document names to uppercase
+      type_documents.value = response.map(doc => ({
+        ...doc,
+        name: doc.name.toUpperCase()
+      }));
+    } else {
+      console.warn('Unexpected response format for document types:', response);
+      // Fallback to default values (in uppercase)
+      type_documents.value = [
+        { name: 'DNI', code: 'DNI' },
+        { name: 'PASAPORTE', code: 'PASAPORTE' },
+        { name: 'CARNET DE EXTRANJERIA', code: 'CARNET DE EXTRANJERIA' }
+      ].map(doc => ({
+        ...doc,
+        name: doc.name.toUpperCase()
+      }));
     }
-    warning.value = '';
-    FILE_AVATAR.value = $event.target.files[0];
-    let reader = new FileReader();
-    reader.readAsDataURL(FILE_AVATAR.value);
-    reader.onloadend = () => IMAGEN_PREVIZUALIZA.value = reader.result;
-}
+  } catch (error) {
+    console.error('Failed to fetch document types:', error);
+    // Fallback to default values on error (in uppercase)
+    type_documents.value = [
+      { name: 'DNI', code: 'DNI' },
+      { name: 'PASAPORTE', code: 'PASAPORTE' },
+      { name: 'CARNET DE EXTRANJERIA', code: 'CARNET DE EXTRANJERIA' }
+    ].map(doc => ({
+      ...doc,
+      name: doc.name.toUpperCase()
+    }));
+  }
+};
 
 onMounted(() => {
+    fetchDocumentTypes(); // Call the new function to fetch document types
     roles.value = props.roles;
     form.value.name = props.userSelected.name;
     form.value.lastname = props.userSelected.lastname
@@ -275,6 +324,8 @@ onMounted(() => {
                 density="comfortable"
                 variant="outlined"
                 eager
+                item-title="name"
+                item-value="code"
               />
             </VCol>
             <VCol cols="12" md="4">
@@ -320,98 +371,6 @@ onMounted(() => {
                 variant="outlined"
                 eager
               />
-            </VCol>
-            <VCol cols="12" md="4">
-              <VSelect
-                :items="roles"
-                v-model="form.role_id"
-                label="Rol"
-                item-title="name"
-                item-value="id"
-                placeholder="Seleccionar Rol"
-                prepend-inner-icon="ri-shield-user-line"
-                density="comfortable"
-                variant="outlined"
-                eager
-              />
-            </VCol>
-            
-            <!-- Sección de credenciales -->
-            <VCol cols="12">
-              <div class="d-flex align-center mb-2 mt-3">
-                <VIcon icon="ri-lock-line" class="me-2" color="primary" />
-                <h6 class="text-h6 mb-0">Credenciales de Acceso</h6>
-              </div>
-              <VDivider class="mb-3" />
-            </VCol>
-
-            <VCol cols="12" md="6">
-              <VTextField
-                v-model="form.email"
-                label="Email"
-                type="email"
-                placeholder="usuario@email.com"
-                prepend-inner-icon="ri-mail-line"
-                density="comfortable"
-                variant="outlined"
-              />
-            </VCol>
-            <VCol cols="12" md="6">
-              <VTextField
-                v-model="form.password"
-                label="Contraseña (opcional)"
-                placeholder="············"
-                :type="isPasswordVisible ? 'text' : 'password'"
-                prepend-inner-icon="ri-lock-password-line"
-                :append-inner-icon="isPasswordVisible ? 'ri-eye-off-line' : 'ri-eye-line'"
-                @click:append-inner="isPasswordVisible = !isPasswordVisible"
-                density="comfortable"
-                variant="outlined"
-                hint="Dejar en blanco para mantener la contraseña actual"
-                persistent-hint
-              />
-            </VCol>
-
-            <!-- Sección de imagen de perfil -->
-            <VCol cols="12">
-              <div class="d-flex align-center mb-2 mt-3">
-                <VIcon icon="ri-image-line" class="me-2" color="primary" />
-                <h6 class="text-h6 mb-0">Imagen de Perfil</h6>
-              </div>
-              <VDivider class="mb-3" />
-            </VCol>
-
-            <VCol cols="12" md="6">
-              <VFileInput 
-                label="Seleccionar imagen" 
-                @change="loadFile($event)"
-                prepend-icon=""
-                prepend-inner-icon="ri-upload-2-line"
-                accept="image/*"
-                density="comfortable"
-                variant="outlined"
-                placeholder="Seleccionar nueva imagen de perfil"
-                hint="Formatos permitidos: JPG, PNG, GIF"
-                persistent-hint
-              />
-            </VCol>
-            <VCol cols="12" md="6" class="d-flex justify-center align-center">
-              <div v-if="IMAGEN_PREVIZUALIZA" class="text-center">
-                <VAvatar
-                  size="120"
-                  class="mb-2 border"
-                >
-                  <VImg
-                    :src="IMAGEN_PREVIZUALIZA"
-                    cover
-                  />
-                </VAvatar>
-                <div class="text-caption text-center">Vista previa</div>
-              </div>
-              <div v-else class="text-center pa-6 rounded border border-dashed d-flex flex-column align-center justify-center" style="min-height: 150px; width: 100%">
-                <VIcon icon="ri-image-add-line" size="large" color="grey" />
-                <span class="text-caption text-grey mt-2">No hay imagen seleccionada</span>
-              </div>
             </VCol>
           </VRow>
 

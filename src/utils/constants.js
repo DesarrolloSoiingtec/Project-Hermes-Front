@@ -49,5 +49,26 @@ export const PERMISOS = [
             permiso: 'delete_user'
         }
       ]
-    }
+    },
+    {
+      name: 'company',
+      permisos: [
+        {
+            name: 'Listar',
+            permiso: 'view_company'
+        },
+        {
+            name: 'Registrar',
+            permiso: 'create_company'
+        },
+        {
+            name: 'Editar',
+            permiso: 'edit_company'
+        },
+        {
+            name: 'Eliminar',
+            permiso: 'delete_company'
+        }
+      ]
+    },
 ]

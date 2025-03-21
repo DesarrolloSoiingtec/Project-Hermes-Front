@@ -98,9 +98,8 @@
               </template>
               <template #item.document_full="{ item }">
                   <div class="d-flex align-center">
-                      <div class="d-flex flex-column ms-3">
-                          <span class="d-block font-weight-medium text-high-emphasis text-truncate">{{ item.n_document }}</span>
-                          <small>{{ item.type_document }}</small>
+                      <div class="d-flex flex-column">
+                          <span>{{ item.type_document }} {{ item.document_number }}</span>
                       </div>
                   </div>
               </template>
@@ -116,20 +115,46 @@
                       <VIcon icon="ri-pencil-line" />
                     </IconBtn>
                     <IconBtn
-                      v-if="canDeleteUser"
-                      color="error"
+                      v-if="canEditUser"
+                      color="info"
                       size="small"
-                      @click="deleteItem(item)"
+                      @click="editCredentials(item)"
                     >
-                      <VIcon icon="ri-delete-bin-line" />
+                      <VIcon icon="ri-key-line" />
                     </IconBtn>
+                    <template v-if="item.is_active===true">
+                        <IconBtn
+                        v-if="canDeleteUser"
+                        color="error"
+                        size="small"
+                        @click="deleteItem(item)"
+                        >
+                        <VIcon icon="ri-delete-bin-line" />
+                        </IconBtn>
+                    </template>
+                    <template v-else>
+                        <IconBtn
+                        v-if="canDeleteUser"
+                        color="success"
+                        size="small"
+                        @click="deleteItem(item)"
+                        >
+                        <VIcon icon="ri-user-follow-line" />
+                        </IconBtn>
+                    </template>
+                    
                   </div>
                   </template>
           </VDataTable>
 
           <AddStaffDialog v-if="roles.length > 0" v-model:is-dialog-visible="isAddStaffDialogVisible" :roles="roles" @addUser="addUser" />
           <EditStaffDialog v-if="staff_selected" :userSelected="staff_selected" :roles="roles" v-model:is-dialog-visible="isEditStaffDialogVisible"  @editUser="editUser" />
+          <EditCredentialsDialog v-if="staff_selected_credentials" :userSelected="staff_selected_credentials" :roles="roles" v-model:is-dialog-visible="isEditCredentialsDialogVisible" @editUser="editUser" />
           <DeleteStaffDialog v-if="staff_selected_deleted" :userSelected="staff_selected_deleted" @deleteUser="deleteUser" v-model:is-dialog-visible="isDeleteStaffDialogVisible" />
+   
+  
+   
+          
       </VCard>
 
 
@@ -138,6 +163,7 @@
 
 <script setup>
     import { ref, watch, onMounted } from 'vue';
+    import EditCredentialsDialog from '@/components/dialogs/settings/staff/EditCredentialsDialog.vue';
     // import data from '@/views/js/datatable'
     const data = ref([]);
     const isLoading = ref(false);
@@ -162,6 +188,10 @@
             key: 'imagen',
         },
         {
+            title: 'Documento',
+            key: 'document_full',
+        },
+        {
             title: 'Nombre y apellido',
             key: 'full_name',
         },
@@ -176,10 +206,6 @@
         {
             title: 'Telefono',
             key: 'phone',
-        },
-        {
-            title: 'Documento',
-            key: 'document_full',
         },
         {
             title: 'Op',
@@ -197,9 +223,11 @@
     const searchQuery = ref(null);
     const staff_selected = ref(null);
     const staff_selected_deleted = ref(null);
+    const staff_selected_credentials = ref(null);
     const isAddStaffDialogVisible = ref(false);
     const isEditStaffDialogVisible = ref(false);
     const isDeleteStaffDialogVisible = ref(false);
+    const isEditCredentialsDialogVisible = ref(false);
 
     const list = async () => {
         isLoading.value = true;
@@ -208,7 +236,7 @@
         
         try {
             // Add API URL to a variable for easier debugging
-            const apiUrl = '/aB3dE-F1Gh2-IjK3L-MnOp4-QrSt5/staffs?search=' + (searchQuery.value ? searchQuery.value : '');
+            const apiUrl = '/aB3dE-F1Gh2-IjK3L-MnOp4-QrSt5/staffs/list?search=' + (searchQuery.value ? searchQuery.value : '');
             console.log('Fetching from API URL:', apiUrl);
             
             const resp = await $api(apiUrl, {
@@ -305,17 +333,11 @@
     const addUser = (newUser) => {
         data.value.unshift(newUser);
     }
-    const editUser = (editUser) => {
-        let INDEX = data.value.findIndex((user) => user.id == editUser.id);
-        if(INDEX != -1){
-            data.value[INDEX] = editUser;
-        }
+    const editUser = () => {
+        list();
     }
-    const deleteUser = (User) => {
-        let INDEX = data.value.findIndex((user) => user.id == User.id);
-        if(INDEX != -1){
-            data.value.splice(INDEX,1);
-        }
+    const deleteUser = () => {
+        list();
     }
     const editItem = (item) => {
         isEditStaffDialogVisible.value = true;
@@ -325,6 +347,11 @@
     const deleteItem = (item) => {
         isDeleteStaffDialogVisible.value = true;
         staff_selected_deleted.value = item;
+    }
+
+    const editCredentials = (item) => {
+        isEditCredentialsDialogVisible.value = true;
+        staff_selected_credentials.value = item;
     }
 
     onMounted(() => {
@@ -342,6 +369,12 @@
             staff_selected_deleted.value = null;
         }
     })
+    watch(isEditCredentialsDialogVisible, (visible) => {
+        if (!visible) {
+            staff_selected_credentials.value = null;
+        }
+    });
+
     definePage({
         meta: {
             permisssion: 'view_user'

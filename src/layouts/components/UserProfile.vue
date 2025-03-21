@@ -52,7 +52,7 @@ const logout = async () => {
   await router.replace("/login");
 }
 
-</script>f
+</script>
 
 <template>
   <VBadge
@@ -68,7 +68,7 @@ const logout = async () => {
       class="cursor-pointer"
       size="38"
     >
-      <VImg :src="avatar1" />
+      <VImg :src="user && user.avatar_url ? user.avatar_url : avatar1" />
 
       <!-- SECTION Menu -->
       <VMenu
@@ -81,7 +81,7 @@ const logout = async () => {
           <VListItem class="px-4">
             <div class="d-flex gap-x-2 align-center" v-if="user">
               <VAvatar>
-                <VImg :src="user.avatar ? user.avatar : avatar1" />
+                <VImg :src="user.avatar_url ? user.avatar_url : avatar1" />
               </VAvatar>
 
               <div>
