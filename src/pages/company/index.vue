@@ -1,368 +1,370 @@
 <template>
-  <div class="company-form-container">
-    <h1 class="page-title">Datos de la Empresa</h1>
+  <div>
+    <VCard title="Datos de la Empresa">
+      <VCardText>
+        <div class="form-container">
+          <VForm @submit.prevent="saveCompany">
+            <!-- Información Básica -->
+            <section class="form-section">
+              <div class="section-header">
+                <VIcon icon="ri-information-line" class="me-2" color="primary" />
+                <h2 class="text-h6">Información Básica</h2>
+              </div>
+              <VDivider class="mb-4" />
 
-    <div class="form-container">
-      <VForm @submit.prevent="saveCompany">
-        <!-- Información Básica -->
-        <section class="form-section">
-          <div class="section-header">
-            <VIcon icon="ri-information-line" class="me-2" color="primary" />
-            <h2 class="text-h6">Información Básica</h2>
-          </div>
-          <VDivider class="mb-4" />
+              <VRow>
+                <VCol cols="12" md="6">
+                  <VTextField
+                    label="Nombre Comercial *"
+                    v-model="company.name"
+                    placeholder="Ej: Empresa XYZ"
+                    variant="outlined"
+                    density="comfortable"
+                    required
+                  />
+                </VCol>
+                <VCol cols="12" md="6">
+                  <VTextField
+                    label="Razón Social *"
+                    v-model="company.legal_name"
+                    placeholder="Ej: Sociedad Limitada XYZ"
+                    variant="outlined"
+                    density="comfortable"
+                    required
+                  />
+                </VCol>
 
-          <VRow>
-            <VCol cols="12" md="6">
-              <VTextField
-                label="Nombre Comercial *"
-                v-model="company.name"
-                placeholder="Ej: Empresa XYZ"
-                variant="outlined"
-                density="comfortable"
-                required
-              />
-            </VCol>
-            <VCol cols="12" md="6">
-              <VTextField
-                label="Razón Social *"
-                v-model="company.legal_name"
-                placeholder="Ej: Sociedad Limitada XYZ"
-                variant="outlined"
-                density="comfortable"
-                required
-              />
-            </VCol>
-
-            <VCol cols="12" md="4">
-              <VTextField
-                label="NIT *"
-                v-model="company.nit"
-                placeholder="Ej: 123456789"
-                variant="outlined"
-                density="comfortable"
-                required
-              />
-            </VCol>
-            <VCol cols="12" md="2">
-              <VTextField
-                label="Dígito"
-                v-model="company.verification_digit"
-                placeholder="0"
-                variant="outlined"
-                density="comfortable"
-                maxlength="1"
-              />
-            </VCol>
-            <VCol cols="12" md="6">
-              <VSelect
-                label="Tipo de Empresa"
-                v-model="company.company_type"
-                :items="companyDocuments"
-                item-title="name"
-                item-value="code"
-                placeholder="Seleccione..."
-                variant="outlined"
-                density="comfortable"
-              />
-            </VCol>
-            <VCol cols="12" md="6">
-              <VTextField
-                label="Representante Legal"
-                v-model="company.legal_representative"
-                placeholder="Ej: Juan Pérez"
-                variant="outlined"
-                density="comfortable"
-              />
-            </VCol>
-            <VCol cols="12" md="6">
-              <VTextField
-                label="Fecha de Constitución"
-                v-model="company.incorporation_date"
-                type="date"
-                variant="outlined"
-                density="comfortable"
-              />
-            </VCol>
-            <VCol cols="12" md="6">
-              <div class="economic-activities-inputs">
-                <div
-                  v-for="(selection, index) in economicActivitiesSelections"
-                  :key="index"
-                  class="d-flex align-center mb-2"
-                >
+                <VCol cols="12" md="4">
+                  <VTextField
+                    label="NIT *"
+                    v-model="company.nit"
+                    placeholder="Ej: 123456789"
+                    variant="outlined"
+                    density="comfortable"
+                    required
+                  />
+                </VCol>
+                <VCol cols="12" md="2">
+                  <VTextField
+                    label="Dígito"
+                    v-model="company.verification_digit"
+                    placeholder="0"
+                    variant="outlined"
+                    density="comfortable"
+                    maxlength="1"
+                  />
+                </VCol>
+                <VCol cols="12" md="6">
                   <VSelect
-                    :label="index === 0 ? 'Actividad Económica' : 'Código CIIU'"
-                    v-model="economicActivitiesSelections[index]"
-                    :items="index === 0 ? economicActivities : ciuuCodes"
+                    label="Tipo de Empresa"
+                    v-model="company.company_type"
+                    :items="companyDocuments"
+                    item-title="name"
+                    item-value="code"
+                    placeholder="Seleccione..."
+                    variant="outlined"
+                    density="comfortable"
+                  />
+                </VCol>
+                <VCol cols="12" md="6">
+                  <VTextField
+                    label="Representante Legal"
+                    v-model="company.legal_representative"
+                    placeholder="Ej: Juan Pérez"
+                    variant="outlined"
+                    density="comfortable"
+                  />
+                </VCol>
+                <VCol cols="12" md="6">
+                  <VTextField
+                    label="Fecha de Constitución"
+                    v-model="company.incorporation_date"
+                    type="date"
+                    variant="outlined"
+                    density="comfortable"
+                  />
+                </VCol>
+                <VCol cols="12" md="6">
+                  <div class="economic-activities-inputs">
+                    <div
+                      v-for="(selection, index) in economicActivitiesSelections"
+                      :key="index"
+                      class="d-flex align-center mb-2"
+                    >
+                      <VSelect
+                        :label="index === 0 ? 'Actividad Económica' : 'Código CIIU'"
+                        v-model="economicActivitiesSelections[index]"
+                        :items="index === 0 ? economicActivities : ciuuCodes"
+                        item-title="name"
+                        item-value="id"
+                        placeholder="Seleccione..."
+                        item-disabled="disabled"
+                        variant="outlined"
+                        density="comfortable"
+                        class="flex-grow-1 me-2"
+                        @update:model-value="value => onEconomicActivitySelected(index, value)"
+                      />
+                      <VBtn
+                        v-if="economicActivitiesSelections.length > 1"
+                        icon
+                        variant="text"
+                        color="primary"
+                        @click="removeEconomicActivity(index)"
+                        class="mt-3"
+                      >
+                        <VIcon icon="ri-delete-bin-line" />
+                      </VBtn>
+                    </div>
+                  </div>
+                </VCol>
+                <VCol cols="12" md="6">
+                  <VTextField
+                    label="Número de Registro (Cámara de Comercio)"
+                    v-model="company.registration_number"
+                    placeholder="Ej: 0000"
+                    variant="outlined"
+                    density="comfortable"
+                  />
+                </VCol>
+              </VRow>
+            </section>
+
+            <!-- Dirección -->
+            <section class="form-section">
+              <div class="section-header">
+                <VIcon icon="ri-map-pin-line" class="me-2" color="primary" />
+                <h2 class="text-h6">Dirección</h2>
+              </div>
+              <VDivider class="mb-4" />
+
+              <VRow>
+                <VCol cols="12" md="6">
+                  <VTextField
+                    label="Calle/Carrera"
+                    v-model="company.street"
+                    placeholder="Ej: Avenida Siempre Viva"
+                    variant="outlined"
+                    density="comfortable"
+                  />
+                </VCol>
+                <VCol cols="12" md="3">
+                  <VTextField
+                    label="Número Exterior"
+                    v-model="company.exterior_number"
+                    placeholder="Ej: 123"
+                    variant="outlined"
+                    density="comfortable"
+                  />
+                </VCol>
+                <VCol cols="12" md="3">
+                  <VTextField
+                    label="Número Interior"
+                    v-model="company.interior_number"
+                    placeholder="Ej: Apto 4B"
+                    variant="outlined"
+                    density="comfortable"
+                  />
+                </VCol>
+                <VCol cols="12" md="6">
+                  <VTextField
+                    label="Barrio"
+                    v-model="company.neighborhood"
+                    placeholder="Ej: Centro"
+                    variant="outlined"
+                    density="comfortable"
+                  />
+                </VCol>
+                <VCol cols="12" md="6">
+                  <VTextField
+                    label="Ciudad"
+                    v-model="company.city"
+                    placeholder="Ej: Bogotá"
+                    variant="outlined"
+                    density="comfortable"
+                  />
+                </VCol>
+                <VCol cols="12" md="4">
+                  <VTextField
+                    label="Municipio"
+                    v-model="company.municipality"
+                    placeholder="Ej: Bogotá D.C."
+                    variant="outlined"
+                    density="comfortable"
+                  />
+                </VCol>
+                <VCol cols="12" md="4">
+                  <VTextField
+                    label="Departamento"
+                    v-model="company.department"
+                    placeholder="Ej: Cundinamarca"
+                    variant="outlined"
+                    density="comfortable"
+                  />
+                </VCol>
+                <VCol cols="12" md="4">
+                  <VTextField
+                    label="Código Postal"
+                    v-model="company.postal_code"
+                    placeholder="Ej: 110111"
+                    variant="outlined"
+                    density="comfortable"
+                  />
+                </VCol>
+              </VRow>
+            </section>
+
+            <!-- Información de Contacto -->
+            <section class="form-section">
+              <div class="section-header">
+                <VIcon icon="ri-phone-line" class="me-2" color="primary" />
+                <h2 class="text-h6">Información de Contacto</h2>
+              </div>
+              <VDivider class="mb-4" />
+
+              <VRow>
+                <!-- Prefijo para el teléfono de la empresa -->
+                <VCol cols="12" md="3">
+                  <VSelect
+                    label="Prefijo Teléfono"
+                    v-model="company.prefix_phone"
+                    :items="globalPrefixes"
                     item-title="name"
                     item-value="id"
                     placeholder="Seleccione..."
-                    item-disabled="disabled"
                     variant="outlined"
                     density="comfortable"
-                    class="flex-grow-1 me-2"
-                    @update:model-value="value => onEconomicActivitySelected(index, value)"
-                  />
-                  <VBtn
-                    v-if="economicActivitiesSelections.length > 1"
-                    icon
-                    variant="text"
-                    color="primary"
-                    @click="removeEconomicActivity(index)"
-                    class="mt-3"
+                    return-object
                   >
-                    <VIcon icon="ri-delete-bin-line" />
-                  </VBtn>
-                </div>
+                    <template v-slot:selection="{ item }">
+                      <div class="d-flex align-center">
+                        <div class="flag-container me-2">
+                          <img v-if="item.raw.flagUrl" :src="item.raw.flagUrl" alt="flag" class="country-flag" />
+                        </div>
+                        <span>{{ item.raw.code }}</span>
+                      </div>
+                    </template>
+                    <template v-slot:item="{ item, props }">
+                      <VListItem v-bind="props">
+                        <template v-slot:prepend>
+                          <div class="flag-container">
+                            <img v-if="item.raw.flagUrl" :src="item.raw.flagUrl" alt="flag" class="country-flag" />
+                          </div>
+                        </template>
+                        <VListItemTitle>{{ item.raw.code }} - {{ item.raw.countryName }}</VListItemTitle>
+                      </VListItem>
+                    </template>
+                  </VSelect>
+                </VCol>
+                <VCol cols="12" md="3">
+                  <VTextField
+                    label="Teléfono"
+                    v-model="company.phone"
+                    type="tel"
+                    placeholder="Ej: 3001234567"
+                    variant="outlined"
+                    density="comfortable"
+                  />
+                </VCol>
+                <VCol cols="12" md="3">
+                  <VTextField
+                    label="Correo Electrónico"
+                    v-model="company.email"
+                    type="email"
+                    placeholder="usuario@ejemplo.com"
+                    variant="outlined"
+                    density="comfortable"
+                  />
+                </VCol>
+                <VCol cols="12" md="3">
+                  <VTextField
+                    label="Sitio Web"
+                    v-model="company.website"
+                    type="url"
+                    placeholder="https://www.ejemplo.com"
+                    variant="outlined"
+                    density="comfortable"
+                  />
+                </VCol>
+              </VRow>
+            </section>
+
+            <!-- Información de Contacto para Usuarios -->
+            <section class="form-section">
+              <div class="section-header">
+                <VIcon icon="ri-user-line" class="me-2" color="primary" />
+                <h2 class="text-h6">Información de Contacto para Usuarios</h2>
               </div>
-            </VCol>
-            <VCol cols="12" md="6">
-              <VTextField
-                label="Número de Registro (Cámara de Comercio)"
-                v-model="company.registration_number"
-                placeholder="Ej: 0000"
-                variant="outlined"
-                density="comfortable"
-              />
-            </VCol>
-          </VRow>
-        </section>
+              <VDivider class="mb-4" />
 
-        <!-- Dirección -->
-        <section class="form-section">
-          <div class="section-header">
-            <VIcon icon="ri-map-pin-line" class="me-2" color="primary" />
-            <h2 class="text-h6">Dirección</h2>
-          </div>
-          <VDivider class="mb-4" />
-
-          <VRow>
-            <VCol cols="12" md="6">
-              <VTextField
-                label="Calle/Carrera"
-                v-model="company.street"
-                placeholder="Ej: Avenida Siempre Viva"
-                variant="outlined"
-                density="comfortable"
-              />
-            </VCol>
-            <VCol cols="12" md="3">
-              <VTextField
-                label="Número Exterior"
-                v-model="company.exterior_number"
-                placeholder="Ej: 123"
-                variant="outlined"
-                density="comfortable"
-              />
-            </VCol>
-            <VCol cols="12" md="3">
-              <VTextField
-                label="Número Interior"
-                v-model="company.interior_number"
-                placeholder="Ej: Apto 4B"
-                variant="outlined"
-                density="comfortable"
-              />
-            </VCol>
-            <VCol cols="12" md="6">
-              <VTextField
-                label="Barrio"
-                v-model="company.neighborhood"
-                placeholder="Ej: Centro"
-                variant="outlined"
-                density="comfortable"
-              />
-            </VCol>
-            <VCol cols="12" md="6">
-              <VTextField
-                label="Ciudad"
-                v-model="company.city"
-                placeholder="Ej: Bogotá"
-                variant="outlined"
-                density="comfortable"
-              />
-            </VCol>
-            <VCol cols="12" md="4">
-              <VTextField
-                label="Municipio"
-                v-model="company.municipality"
-                placeholder="Ej: Bogotá D.C."
-                variant="outlined"
-                density="comfortable"
-              />
-            </VCol>
-            <VCol cols="12" md="4">
-              <VTextField
-                label="Departamento"
-                v-model="company.department"
-                placeholder="Ej: Cundinamarca"
-                variant="outlined"
-                density="comfortable"
-              />
-            </VCol>
-            <VCol cols="12" md="4">
-              <VTextField
-                label="Código Postal"
-                v-model="company.postal_code"
-                placeholder="Ej: 110111"
-                variant="outlined"
-                density="comfortable"
-              />
-            </VCol>
-          </VRow>
-        </section>
-
-        <!-- Información de Contacto -->
-        <section class="form-section">
-          <div class="section-header">
-            <VIcon icon="ri-phone-line" class="me-2" color="primary" />
-            <h2 class="text-h6">Información de Contacto</h2>
-          </div>
-          <VDivider class="mb-4" />
-
-          <VRow>
-            <!-- Prefijo para el teléfono de la empresa -->
-            <VCol cols="12" md="3">
-              <VSelect
-                label="Prefijo Teléfono"
-                v-model="company.prefix_phone"
-                :items="globalPrefixes"
-                item-title="name"
-                item-value="id"
-                placeholder="Seleccione..."
-                variant="outlined"
-                density="comfortable"
-                return-object
-              >
-                <template v-slot:selection="{ item }">
-                  <div class="d-flex align-center">
-                    <div class="flag-container me-2">
-                      <img v-if="item.raw.flagUrl" :src="item.raw.flagUrl" alt="flag" class="country-flag" />
-                    </div>
-                    <span>{{ item.raw.code }}</span>
-                  </div>
-                </template>
-                <template v-slot:item="{ item, props }">
-                  <VListItem v-bind="props">
-                    <template v-slot:prepend>
-                      <div class="flag-container">
-                        <img v-if="item.raw.flagUrl" :src="item.raw.flagUrl" alt="flag" class="country-flag" />
+              <VRow>
+                <VCol cols="12" md="4">
+                  <VSelect
+                    label="Prefijo Teléfono"
+                    v-model="company.user_prefix_phone"
+                    :items="globalPrefixes"
+                    item-title="name"
+                    item-value="id"
+                    placeholder="Seleccione..."
+                    variant="outlined"
+                    density="comfortable"
+                    return-object
+                  >
+                    <template v-slot:selection="{ item }">
+                      <div class="d-flex align-center">
+                        <div class="flag-container me-2">
+                          <img v-if="item.raw.flagUrl" :src="item.raw.flagUrl" alt="flag" class="country-flag" />
+                        </div>
+                        <span>{{ item.raw.name }}</span>
                       </div>
                     </template>
-                    <VListItemTitle>{{ item.raw.code }} - {{ item.raw.countryName }}</VListItemTitle>
-                  </VListItem>
-                </template>
-              </VSelect>
-            </VCol>
-            <VCol cols="12" md="3">
-              <VTextField
-                label="Teléfono"
-                v-model="company.phone"
-                type="tel"
-                placeholder="Ej: 3001234567"
-                variant="outlined"
-                density="comfortable"
-              />
-            </VCol>
-            <VCol cols="12" md="3">
-              <VTextField
-                label="Correo Electrónico"
-                v-model="company.email"
-                type="email"
-                placeholder="usuario@ejemplo.com"
-                variant="outlined"
-                density="comfortable"
-              />
-            </VCol>
-            <VCol cols="12" md="3">
-              <VTextField
-                label="Sitio Web"
-                v-model="company.website"
-                type="url"
-                placeholder="https://www.ejemplo.com"
-                variant="outlined"
-                density="comfortable"
-              />
-            </VCol>
-          </VRow>
-        </section>
-
-        <!-- Información de Contacto para Usuarios -->
-        <section class="form-section">
-          <div class="section-header">
-            <VIcon icon="ri-user-line" class="me-2" color="primary" />
-            <h2 class="text-h6">Información de Contacto para Usuarios</h2>
-          </div>
-          <VDivider class="mb-4" />
-
-          <VRow>
-            <VCol cols="12" md="4">
-              <VSelect
-                label="Prefijo Teléfono"
-                v-model="company.user_prefix_phone"
-                :items="globalPrefixes"
-                item-title="name"
-                item-value="id"
-                placeholder="Seleccione..."
-                variant="outlined"
-                density="comfortable"
-                return-object
-              >
-                <template v-slot:selection="{ item }">
-                  <div class="d-flex align-center">
-                    <div class="flag-container me-2">
-                      <img v-if="item.raw.flagUrl" :src="item.raw.flagUrl" alt="flag" class="country-flag" />
-                    </div>
-                    <span>{{ item.raw.name }}</span>
-                  </div>
-                </template>
-                <template v-slot:item="{ item, props }">
-                  <VListItem v-bind="props">
-                    <template v-slot:prepend>
-                      <div class="flag-container">
-                        <img v-if="item.raw.flagUrl" :src="item.raw.flagUrl" alt="flag" class="country-flag" />
-                      </div>
+                    <template v-slot:item="{ item, props }">
+                      <VListItem v-bind="props">
+                        <template v-slot:prepend>
+                          <div class="flag-container">
+                            <img v-if="item.raw.flagUrl" :src="item.raw.flagUrl" alt="flag" class="country-flag" />
+                          </div>
+                        </template>
+                        <VListItemTitle>{{ item.raw.name }}</VListItemTitle>
+                      </VListItem>
                     </template>
-                    <VListItemTitle>{{ item.raw.name }}</VListItemTitle>
-                  </VListItem>
-                </template>
-              </VSelect>
-            </VCol>
-            <VCol cols="12" md="4">
-              <VTextField
-                label="Teléfono"
-                v-model="company.user_contact_phone"
-                type="tel"
-                placeholder="Ej: 3007654321"
-                variant="outlined"
-                density="comfortable"
-              />
-            </VCol>
-            <VCol cols="12" md="4">
-              <VTextField
-                label="Correo Electrónico"
-                v-model="company.user_contact_email"
-                type="email"
-                placeholder="usuario@ejemplo.com"
-                variant="outlined"
-                density="comfortable"
-              />
-            </VCol>
-          </VRow>
-        </section>
+                  </VSelect>
+                </VCol>
+                <VCol cols="12" md="4">
+                  <VTextField
+                    label="Teléfono"
+                    v-model="company.user_contact_phone"
+                    type="tel"
+                    placeholder="Ej: 3007654321"
+                    variant="outlined"
+                    density="comfortable"
+                  />
+                </VCol>
+                <VCol cols="12" md="4">
+                  <VTextField
+                    label="Correo Electrónico"
+                    v-model="company.user_contact_email"
+                    type="email"
+                    placeholder="usuario@ejemplo.com"
+                    variant="outlined"
+                    density="comfortable"
+                  />
+                </VCol>
+              </VRow>
+            </section>
 
-        <!-- Acciones -->
-        <div class="form-actions">
-          <VBtn variant="text" color="default" prepend-icon="ri-close-line" @click="resetForm">
-            Cancelar
-          </VBtn>
-          <VBtn color="primary" type="submit" :loading="isLoading" prepend-icon="ri-save-line">
-            Guardar
-          </VBtn>
+            <!-- Acciones -->
+            <div class="form-actions">
+              <VBtn variant="text" color="default" prepend-icon="ri-close-line" @click="resetForm">
+                Cancelar
+              </VBtn>
+              <VBtn color="primary" type="submit" :loading="isLoading" prepend-icon="ri-save-line">
+                Guardar
+              </VBtn>
+            </div>
+          </VForm>
         </div>
-      </VForm>
-    </div>
+      </VCardText>
+    </VCard>
 
     <!-- Loading indicator -->
     <AppLoadingIndicator ref="loadingIndicator" />
@@ -556,41 +558,39 @@ const removeEconomicActivity = (index) => {
   } else {
     economicActivitiesSelections.value[0] = null;
   }
-};
+};  
 
-
-// Obtiene los datos de la empresa
+// Función para obtener los datos de la empresa
 const fetchCompanyData = async () => {
+  isLoading.value = true;
   try {
-    // Solicitud de datos a la API
-    const response = await axios.get('/api/company');
-    // Verificación del tipo de contenido de la respuesta
-    const contentType = response.headers['content-type'];
-    // extrae el content-type del encabezado para verificar si la respuesta es HTML (lo que podría indicar un error o una redirección).
-    if (
-      (contentType && contentType.includes('text/html')) ||
-      (typeof response.data === 'string' && response.data.trim().startsWith('<!DOCTYPE html>'))
-    ) {
-      showInfo('No se encontraron datos de la empresa. Se mantienen los valores por defecto.');
-      return;
-    }
-    // Se verifica que response.data exista y sea un objeto
-    if (response.data && typeof response.data === 'object') {
-      // Se usa Object.assign(company, response.data) para actualizar el objeto reactivo company sin perder la reactividad.
-      Object.assign(company, response.data);
-      // Si response.data.economic_activities es un arreglo no vacío, se asigna una copia de dicho arreglo a economicActivitiesSelections,
-      // añadiendo un null al final para permitir la adición de una nueva actividad.
-      if (Array.isArray(response.data.economic_activities) && response.data.economic_activities.length > 0) {
-        economicActivitiesSelections.value = [...response.data.economic_activities, null];
+    const response = await $api('/y2Z3x4-A5B6C7-D8E9F0-G1H2I3-J4K5L6/get/company', {
+      method: 'GET',
+      onResponseError({ response }) {
+        console.error('Error al obtener datos de la empresa:', response);
       }
+    });
+    
+    console.log('Respuesta de empresa:', response);
+    
+    if (response && response.data) {
+      company.value = { ...company.value, ...response.data };
+    } else if (response) {
+      company.value = { ...company.value, ...response };
     } else {
-      // Si la estructura de los datos no es la esperada, se muestra un mensaje de error mediante showError.
-      showError('La respuesta de la API de la empresa no es válida', response.data);
+      console.warn('Formato de respuesta inesperado para la empresa:', response);
     }
   } catch (error) {
-    showError('Error al obtener datos de la empresa', error);
+    console.error('Error al obtener datos de la empresa:', error);
+  } finally {
+    isLoading.value = false;
   }
 };
+
+// Cargar datos cuando se monta el componente
+onMounted(() => {
+  fetchCompanyData();
+});
 
 // Carga los catálogos (documentos legales y prefijos)
 const loadInitialData = async () => {
@@ -700,77 +700,77 @@ const fetchCompanyDocuments = async () => {
 };
 
 
-// Obtiene los prefijos de países
+// Función auxiliar para parsear cada item de país
+const parseCountryItem = (item, idx) => {
+  // Si el item es una cadena y contiene 'NAME', intentar parsearlo
+  if (typeof item === 'string') {
+    if (item.includes('NAME')) {
+      try {
+        const cleanedStr = item.replace(/'/g, '"');
+        item = JSON.parse(cleanedStr);
+      } catch (error) {
+        throw new Error(`Error al parsear string: ${error.message}`);
+      }
+    } else {
+      // Si no contiene 'NAME', retornamos el item como string
+      return { id: idx + 1, name: item, value: idx + 1 };
+    }
+  }
+  
+  // Si el item es un objeto, buscar la propiedad anidada si existe
+  const countryData = item['App\\Models\\Other\\Country'] || item;
+  // Extraer de forma flexible usando mayúsculas y minúsculas
+  const prefix = countryData.prefix || countryData.PREFIX;
+  const name = countryData.name || countryData.NAME;
+  const iso2 = countryData.iso2 || countryData.ISO2;
+
+  if (prefix && name) {
+    return {
+      id: idx + 1,
+      name: `${prefix} - ${name}`,
+      code: prefix,
+      countryName: name,
+      iso2: iso2 || null,
+      value: idx + 1,
+      flagUrl: iso2 ? `https://flagcdn.com/w20/${iso2.toLowerCase()}.png` : null
+    };
+  }
+  // Fallback: retorna el objeto convertido a string
+  return { id: idx + 1, name: JSON.stringify(countryData), value: idx + 1 };
+};
+
 const fetchPrefix = async () => {
   try {
-    // Importar los prefijos de países desde la API
+    // Obtener los prefijos de países desde la API
     const response = await $api('/b7C8d9-E0f1G2-H3i4J5-K6l7M8-N9o0P1/country/codes', {
       method: 'GET',
       onResponseError({ response }) {
         showError('Error al importar los prefijos de países', response);
       }
     });
-    // Verificar si la respuesta es un array y mapear los datos
+
     if (response && Array.isArray(response)) {
-      // Comprueba que el response exista y que sea un array de elementos.
-      globalPrefixes.value = response.map((item, idx) => {
+      // Mapear cada item usando la función auxiliar y manejar errores individuales
+      let prefixes = response.map((item, idx) => {
         try {
-          // verifica si item es una cadena y contiene la palabra 'NAME'
-          // if (typeof item === 'string' && item.includes('NAME')) {
-          //   // Se remplazan las comillas simples por dobles para que JSON.parse pueda analizarlo correctamente
-          //   const cleanedStr = item.replace(/'/g, '"');
-          //   // Se parsea el objeto JSON 
-          //   const parsedItem = JSON.parse(cleanedStr);
-          //   return {
-          //     id: idx + 1,
-          //     name: `${parsedItem.PREFIX} - ${parsedItem.NAME}`,
-          //     code: parsedItem.PREFIX,
-          //     countryName: parsedItem.NAME,
-          //     iso2: parsedItem.ISO2,
-          //     value: idx + 1,
-          //     flagUrl: parsedItem.ISO2 ? `https://flagcdn.com/w20/${parsedItem.ISO2.toLowerCase()}.png` : null
-          //   };
-          // }
-          if (item && typeof item === 'object') {
-            const countryData = item['App\\Models\\Other\\Country'] || item;
-            if (countryData && countryData.name && countryData.prefix) {
-              return {
-                id: idx + 1,
-                name: `${countryData.prefix} - ${countryData.name}`,
-                code: countryData.prefix,
-                countryName: countryData.name,
-                iso2: countryData.iso2,
-                value: idx + 1,
-                flagUrl: countryData.iso2 ? `https://flagcdn.com/w20/${countryData.iso2.toLowerCase()}.png` : null
-              };
-            }
-            if (countryData.NAME && countryData.PREFIX) {
-              return {
-                id: idx + 1,
-                name: `${countryData.PREFIX} - ${countryData.NAME}`,
-                code: countryData.PREFIX,
-                countryName: countryData.NAME,
-                iso2: countryData.ISO2,
-                value: idx + 1,
-                flagUrl: countryData.ISO2 ? `https://flagcdn.com/w20/${countryData.ISO2.toLowerCase()}.png` : null
-              };
-            }
-          }
-          const itemStr = typeof item === 'object' ? JSON.stringify(item) : String(item);
-          return { id: idx + 1, name: itemStr, value: idx + 1 };
+          return parseCountryItem(item, idx);
         } catch (error) {
           showError('Error procesando país', error);
           return { id: idx + 1, name: `ERROR: ${typeof item === 'string' ? item.substring(0, 20) : 'FORMATO DESCONOCIDO'}`, value: idx + 1 };
         }
       });
-      // Eliminar duplicados basado en el código
+
+      // Filtrar para que solo quede el primer país por cada prefijo
       const seen = new Set();
-      globalPrefixes.value = globalPrefixes.value.filter(item => {
-        if (!item || !item.code) return false;
-        if (seen.has(item.code)) return false;
-        seen.add(item.code);
-        return true;
+      const filteredPrefixes = [];
+      prefixes.forEach(item => {
+        if (item && item.code && !seen.has(item.code)) {
+          seen.add(item.code);
+          filteredPrefixes.push(item);
+        }
       });
+      globalPrefixes.value = filteredPrefixes;
+
       console.log('Prefijos de países cargados:', globalPrefixes.value);
     } else {
       showWarning('Formato inesperado en prefijos de países');
@@ -782,34 +782,41 @@ const fetchPrefix = async () => {
   }
 };
 
-const seen = new Set();
-globalPrefixes.value = globalPrefixes.value.filter(item => {
-  if (seen.has(item.code)) {
-    return false;
-  }
-  seen.add(item.code);
-  return true;
-});
 
-// Guarda los datos de la empresa
+
+// Función para guardar los datos de la empresa
 const saveCompany = async () => {
   try {
+    // Activar indicador de carga
     isLoading.value = true;
-    loadingIndicator.value?.fallbackHandle();
-
-    company.value.economic_activities = economicActivitiesSelections.value.filter(activity => activity !== null);
-
-    if (typeof company.value !== 'object') {
-      showError('Los datos de la empresa no son válidos', company.value);
-      throw new Error('Datos de empresa inválidos');
-    }
-
-    await axios.post('/api/company', company.value);
-    showSuccess('Datos guardados correctamente');
-  } catch (error) {
-    showError('Error al guardar los datos. Por favor, intente nuevamente.', error);
+    
+    // Preparar los datos para enviar
+    // Convertir las actividades económicas seleccionadas a un formato adecuado para el backend
+    const selectedActivities = economicActivitiesSelections.value
+      .filter(selection => selection !== null)
+      .map(selection => selection);
+    
+    // Asignar las actividades económicas al objeto company
+    company.economic_activities = selectedActivities;
+    
+    // Realizar la petición POST a la API
+    const response = await $api('/a1B2c3-D4e5F6-G7h8I9-J0k1L2-M3n4O5/create/company', {
+      method: 'POST',
+      data: company
+    });
+    
+    // Mostrar mensaje de éxito
+    showSuccess('Empresa guardada correctamente');
+    
+    // Opcional: Resetear el formulario o redirigir a otra página
+    // resetForm();
+    
+  } catch (err) {
+    // Manejar el error correctamente
+    console.error('Error al guardar la empresa:', err);
+    showError('Error al guardar la empresa: ' + (err.message || 'Error desconocido'));
   } finally {
-    loadingIndicator.value?.resolveHandle();
+    // Desactivar indicador de carga
     isLoading.value = false;
   }
 };

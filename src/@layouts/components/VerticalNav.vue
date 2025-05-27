@@ -180,7 +180,9 @@ const hideTitleAndIcon = configStore.isVerticalNavMini(isHovered)
   inset-inline-start: 0;
   transition: inline-size 0.25s ease-in-out, box-shadow 0.25s ease-in-out;
   will-change: transform, inline-size;
-
+  // Reemplazando la textura por un degradado suave
+  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0));
+  
   .nav-header {
     display: flex;
     align-items: center;

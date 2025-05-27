@@ -9,6 +9,7 @@
         rel="noopener noreferrer"
         class="text-primary ms-1"
       >Soiingtec</a>
+      <span class="ms-2">| <span class="text-caption">alpha v3.0.0</span></span>
     </div>
     <!-- 👉 Footer: right content -->
     <span class="d-md-flex gap-x-4 text-primary d-none">

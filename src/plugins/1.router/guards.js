@@ -38,9 +38,14 @@ export const setupGuards = router => {
          * If it's a public route, continue navigation. This kind of pages are allowed to visited by login & non-login users. Basically, without any restrictions.
          * Examples of public routes are, 404, under maintenance, etc.
          */
-    if (to.meta.public)
-      return
-
+    if (to.meta.public === true) {
+      // For public routes, ensure they use the blank layout
+      if (!to.meta.layout) {
+        to.meta.layout = 'blank'
+      }
+      return true; // Explicitly return true to allow navigation
+    }
+    
     /**
          * Check if user is logged in by checking if token & user data exists in local storage
          * Feel free to update this logic to suit your needs

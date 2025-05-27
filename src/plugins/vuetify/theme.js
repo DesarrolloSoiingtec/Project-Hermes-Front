@@ -1,5 +1,7 @@
-export const staticPrimaryColor = '#666CFF'
-export const staticPrimaryDarkenColor = '#5C61E6'
+// export const staticPrimaryColor = '#666CFF'
+// export const staticPrimaryDarkenColor = '#5C61E6'
+export const staticPrimaryColor = '#0099af'  // color principal del sistema
+export const staticPrimaryDarkenColor = '#006d7d' // hover del color principal
 export const themes = {
   light: {
     dark: false,

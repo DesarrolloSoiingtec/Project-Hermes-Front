@@ -7,33 +7,16 @@ const userProfileList = [
   {
     type: 'navItem',
     icon: 'ri-user-line',
-    title: 'Profile',
-    href: '#',
+    title: 'Perfil',
+    href: '/perfil',
   },
   {
     type: 'navItem',
     icon: 'ri-settings-4-line',
-    title: 'Settings',
+    title: 'Configuración',
     href: '#',
-  },
-  {
-    type: 'navItem',
-    icon: 'ri-file-text-line',
-    title: 'Billing Plan',
-    href: '#',
-    chipsProps: {
-      color: 'error',
-      text: '4',
-      size: 'small',
-    },
   },
   { type: 'divider' },
-  {
-    type: 'navItem',
-    icon: 'ri-money-dollar-circle-line',
-    title: 'Pricing',
-    href: '#',
-  },
   {
     type: 'navItem',
     icon: 'ri-question-line',
@@ -102,7 +85,8 @@ const logout = async () => {
             >
               <VListItem
                 v-if="item.type === 'navItem'"
-                :href="item.href"
+                :to="item.href.startsWith('/') ? item.href : undefined"
+                :href="!item.href.startsWith('/') ? item.href : undefined"
                 class="px-4"
               >
                 <template #prepend>
@@ -139,7 +123,7 @@ const logout = async () => {
                 append-icon="ri-logout-box-r-line"
                 @click="logout()"
               >
-                Logout
+                Cerrar Sesión
               </VBtn>
             </VListItem>
           </PerfectScrollbar>

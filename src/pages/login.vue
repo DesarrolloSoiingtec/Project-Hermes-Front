@@ -99,12 +99,8 @@ const isPasswordVisible = ref(false)
       </VCardItem>
 
       <VCardText>
-        <h4 class="text-h4 mb-1">
-          Welcome to <span class="text-capitalize">{{ themeConfig.app.title }}! 👋🏻</span>
-        </h4>
-
-        <p class="mb-0">
-          Please sign-in to your account and start the adventure
+        <p class="mb-0 text-center">
+          Inicia sesión en tu cuenta
         </p>
       </VCardText>
 
@@ -178,21 +174,6 @@ const isPasswordVisible = ref(false)
             </VCol>
 
             <!-- create account -->
-            <VCol
-              cols="12"
-              class="text-body-1 text-center"
-            >
-              <span class="d-inline-block">
-                New on our platform?
-              </span>
-              <a
-                class="text-primary ms-1 d-inline-block text-body-1"
-                href="#"
-              >
-                Create an account
-              </a>
-            </VCol>
-
             <VCol
               cols="12"
               class="d-flex align-center"

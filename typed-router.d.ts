@@ -19,11 +19,25 @@ declare module 'vue-router/auto-routes' {
    */
   export interface RouteNamedMap {
     '$error': RouteRecordInfo<'$error', '/:error(.*)', { error: ParamValue<true> }, { error: ParamValue<false> }>,
+    'apb': RouteRecordInfo<'apb', '/apb', Record<never, never>, Record<never, never>>,
+    'branch': RouteRecordInfo<'branch', '/branch', Record<never, never>, Record<never, never>>,
     'company': RouteRecordInfo<'company', '/company', Record<never, never>, Record<never, never>>,
+    'company-company-index': RouteRecordInfo<'company-company-index', '/company/companyIndex', Record<never, never>, Record<never, never>>,
+    'concept-service': RouteRecordInfo<'concept-service', '/concept_service', Record<never, never>, Record<never, never>>,
+    'console': RouteRecordInfo<'console', '/console', Record<never, never>, Record<never, never>>,
     'dashboard': RouteRecordInfo<'dashboard', '/dashboard', Record<never, never>, Record<never, never>>,
     'login': RouteRecordInfo<'login', '/login', Record<never, never>, Record<never, never>>,
     'not-authorized': RouteRecordInfo<'not-authorized', '/not-authorized', Record<never, never>, Record<never, never>>,
-    'permission-roles-permisos': RouteRecordInfo<'permission-roles-permisos', '/Permission/roles-permisos', Record<never, never>, Record<never, never>>,
-    'permission-users': RouteRecordInfo<'permission-users', '/Permission/users', Record<never, never>, Record<never, never>>,
+    'perfil': RouteRecordInfo<'perfil', '/perfil', Record<never, never>, Record<never, never>>,
+    'permission-roles-permisos': RouteRecordInfo<'permission-roles-permisos', '/permission/roles-permisos', Record<never, never>, Record<never, never>>,
+    'permission-users': RouteRecordInfo<'permission-users', '/permission/users', Record<never, never>, Record<never, never>>,
+    'service': RouteRecordInfo<'service', '/service', Record<never, never>, Record<never, never>>,
+    'siau-parametros': RouteRecordInfo<'siau-parametros', '/siau/parametros', Record<never, never>, Record<never, never>>,
+    'siau-reportes': RouteRecordInfo<'siau-reportes', '/siau/reportes', Record<never, never>, Record<never, never>>,
+    'siau-sancionados': RouteRecordInfo<'siau-sancionados', '/siau/sancionados', Record<never, never>, Record<never, never>>,
+    'specialty': RouteRecordInfo<'specialty', '/specialty', Record<never, never>, Record<never, never>>,
+    'user': RouteRecordInfo<'user', '/user', Record<never, never>, Record<never, never>>,
+    'user-dashboard': RouteRecordInfo<'user-dashboard', '/user/dashboard', Record<never, never>, Record<never, never>>,
+    'user-prueba': RouteRecordInfo<'user-prueba', '/user/prueba', Record<never, never>, Record<never, never>>,
   }
 }
