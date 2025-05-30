@@ -2,7 +2,7 @@
     <VDialog v-model="dialogModel" max-width="600px" persistent>
         <VCard>
             <VCardTitle class="d-flex justify-space-between align-center">
-                <span>Crear APB</span>
+                <span>{{ isEditing ? 'Editar APB' : 'Crear APB' }}</span>
                 <VBtn icon variant="text" @click="closeDialog">
                     <VIcon icon="ri-close-line" />
                 </VBtn>
@@ -115,7 +115,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import axios from 'axios';
 
 // Props
@@ -123,11 +123,15 @@ const props = defineProps({
     isDialogVisible: {
         type: Boolean,
         default: false
+    },
+    editData: {
+        type: Object,
+        default: null
     }
 });
 
 // Emits
-const emit = defineEmits(['update:isDialogVisible', 'activityCreated']);
+const emit = defineEmits(['update:isDialogVisible', 'activityCreated', 'refresh']);
 
 // Estado local
 const isLoading = ref(false);
@@ -147,6 +151,44 @@ const formData = ref({
     nombreGerente: ''
 });
 
+// Función para resetear el formulario
+const resetForm = () => {
+    formData.value = {
+        nombre: '',
+        tipoDocumento: '',
+        numeroDocumento: '',
+        digitoVerificacion: '',
+        direccion: '',
+        telefono: '',
+        paginaWeb: '',
+        correoFacturacion: '',
+        nombreGerente: ''
+    };
+    form.value?.reset();
+};
+
+// Computed para determinar si estamos editando
+const isEditing = computed(() => !!props.editData);
+
+// Watch para cargar datos cuando se abre el diálogo en modo edición
+watch(() => props.editData, (newValue) => {
+    if (newValue) {
+        formData.value = {
+            nombre: newValue.name || '',
+            tipoDocumento: newValue.company_type_id || '',
+            numeroDocumento: newValue.number || '',
+            digitoVerificacion: newValue.verification_digit || '',
+            direccion: newValue.address || '',
+            telefono: newValue.phone || '',
+            paginaWeb: newValue.website || '',
+            correoFacturacion: newValue.billing_email || '',
+            nombreGerente: newValue.manager_name || ''
+        };
+    } else {
+        resetForm();
+    }
+}, { immediate: true });
+
 // Opciones para el select de tipo de documento
 const tiposDocumento = ref([]);
 
@@ -158,88 +200,54 @@ const dialogModel = computed({
 
 // Cargar tipos de documento desde la API
 const fetchDocumentTypes = async () => {
-  loadingDocumentTypes.value = true;
-  try {
-    const response = await $api('zX7yW-V8uT6-SrQ9P-LmNo3-KjHg1/documents/company', {
-      method: 'GET'
-    });
+    loadingDocumentTypes.value = true;
+    try {
+        const response = await $api('zX7yW-V8uT6-SrQ9P-LmNo3-KjHg1/documents/company', {
+            method: 'GET'
+        });
 
-    console.log('Respuesta de tipos de documento:', response);
+        console.log('Respuesta de tipos de documento:', response);
 
-    // Transformar la respuesta al formato esperado por el componente VSelect
-    if (response && Array.isArray(response)) {
-      // Si la respuesta ya es un array, mapear directamente
-      tiposDocumento.value = response.map((item, index) => {
-        // Verificar si el item ya tiene el formato correcto
-        if (typeof item === 'object' && item.title && item.value) {
-          return item;
+        if (response && Array.isArray(response)) {
+            tiposDocumento.value = response.map(item => ({
+                title: item.name,
+                value: item.id
+            }));
+        } else if (response && response.data && Array.isArray(response.data)) {
+            tiposDocumento.value = response.data.map(item => ({
+                title: item.name,
+                value: item.id
+            }));
+        } else {
+            console.warn('Formato de respuesta inesperado para tipos de documento:', response);
+            usarValoresPorDefecto();
         }
-        // Si es un string simple
-        if (typeof item === 'string') {
-          return { title: item, value: item };
-        }
-        // Si es un objeto con otras propiedades, adaptar según la estructura
-        // Asegurarse de que cada elemento tenga un valor único
-        return { 
-          title: item.nombre || item.descripcion || item.name || item.description || item.toString(), 
-          value: item.id || item.codigo || item.code || item.value || `tipo-${index}`
-        };
-      });
-    } else if (response && response.data && Array.isArray(response.data)) {
-      // Si la respuesta está dentro de una propiedad data
-      tiposDocumento.value = response.data.map((item, index) => {
-        // Mismo mapeo que arriba
-        if (typeof item === 'object' && item.title && item.value) {
-          return item;
-        }
-        if (typeof item === 'string') {
-          return { title: item, value: item };
-        }
-        return { 
-          title: item.nombre || item.descripcion || item.name || item.description || item.toString(), 
-          value: item.id || item.codigo || item.code || item.value || `tipo-${index}`
-        };
-      });
-    } else {
-      console.warn('Formato de respuesta inesperado para tipos de documento:', response);
-      usarValoresPorDefecto();
+    } catch (error) {
+        console.error('Error al obtener tipos de documento:', error);
+        usarValoresPorDefecto();
+    } finally {
+        loadingDocumentTypes.value = false;
     }
-    
-    // Verificar que todos los elementos tienen valores únicos
-    const valuesSet = new Set();
-    const hasDuplicates = tiposDocumento.value.some(item => {
-      if (valuesSet.has(item.value)) return true;
-      valuesSet.add(item.value);
-      return false;
-    });
-    
-    if (hasDuplicates) {
-      console.warn('Se detectaron valores duplicados en los tipos de documento, asignando valores únicos');
-      tiposDocumento.value = tiposDocumento.value.map((item, index) => ({
-        ...item,
-        value: `${item.value}-${index}`
-      }));
-    }
-    
-    console.log('Tipos de documento procesados:', tiposDocumento.value);
-  } catch (error) {
-    console.error('Error al obtener tipos de documento:', error);
-    usarValoresPorDefecto();
-  } finally {
-    loadingDocumentTypes.value = false;
-  }
 };
 
 const usarValoresPorDefecto = () => {
     tiposDocumento.value = [
-        { title: 'NIT', value: 'NIT' },
-        { title: 'Cédula de Ciudadanía', value: 'CC' },
-        { title: 'Cédula de Extranjería', value: 'CE' }
+        { title: 'Sociedad por Acciones Simplificada', value: 1 },
+        { title: 'Sociedad Anónima', value: 2 },
+        { title: 'Sociedad de Responsabilidad Limitada', value: 3 },
+        { title: 'Sociedad Colectiva', value: 4 },
+        { title: 'Sociedad en Comandita Simple', value: 5 },
+        { title: 'Sociedad en Comandita por Acciones', value: 6 },
+        { title: 'Sociedades de Economía Mixta', value: 7 },
+        { title: 'Empresas de Beneficio e Interés Colectivo', value: 8 },
+        { title: 'Empresa Unipersonal', value: 9 },
+        { title: 'Empresa Individual de Responsabilidad Limitada', value: 10 }
     ];
 };
 
 // Métodos
 const closeDialog = () => {
+    resetForm();
     dialogModel.value = false;
 };
 
@@ -257,62 +265,60 @@ const saveActivity = async () => {
             return;
         }
         
+        const endpoint = isEditing.value 
+            ? 'a2B3c4-D5e6F7-G8h9I0-J1k2L3-M4n5O6/update/apb'
+            : 'a2B3c4-D5e6F7-G8h9I0-J1k2L3-M4n5O6/create/apb';
+        
+        // Preparar datos para enviar
+        const requestData = {
+            id: props.editData?.id, // Solo se incluye en modo edición
+            nombre: formData.value.nombre,
+            company_type_id: formData.value.tipoDocumento,
+            numero_documento: formData.value.numeroDocumento,
+            digito_verificacion: formData.value.digitoVerificacion,
+            direccion: formData.value.direccion,
+            telefono: formData.value.telefono,
+            pagina_web: formData.value.paginaWeb,
+            correo_facturacion: formData.value.correoFacturacion,
+            nombre_gerente: formData.value.nombreGerente
+        };
+        
         // Enviar datos a la API
-        const response = await $api('a2B3c4-D5e6F7-G8h9I0-J1k2L3-M4n5O6/create/apb', {
+        const response = await $api(endpoint, {
             method: 'POST',
-            body: {
-                nombre: formData.value.nombre,
-                tipo_documento: formData.value.tipoDocumento,
-                numero_documento: formData.value.numeroDocumento,
-                digito_verificacion: formData.value.digitoVerificacion,
-                direccion: formData.value.direccion,
-                telefono: formData.value.telefono,
-                pagina_web: formData.value.paginaWeb,
-                correo_facturacion: formData.value.correoFacturacion,
-                nombre_gerente: formData.value.nombreGerente
-            }
+            body: requestData
         });
         
-        console.log('Respuesta de creación de APB:', response);
+        console.log(`Respuesta de ${isEditing.value ? 'edición' : 'creación'} de APB:`, response);
         
-        if (response && response.success) {
+        if (response && (response.success || response.id)) {
             // Emitir evento con los datos del formulario
-            emit('activityCreated', { ...formData.value, id: response.id || Date.now() });
+            emit('refresh');
             
             // Limpiar formulario y cerrar diálogo
             resetForm();
             closeDialog();
         } else {
-            console.error('Error al crear APB:', response);
-            // Aquí podrías mostrar un mensaje de error al usuario
+            console.error('Error al procesar APB:', response);
         }
         
     } catch (error) {
         console.error('Error al guardar la actividad económica:', error);
-        // Aquí podrías mostrar un mensaje de error al usuario
     } finally {
         isLoading.value = false;
     }
 };
 
-const resetForm = () => {
-    formData.value = {
-        nombre: '',
-        tipoDocumento: '',
-        numeroDocumento: '',
-        digitoVerificacion: '',
-        direccion: '',
-        telefono: '',
-        paginaWeb: '',
-        correoFacturacion: '',
-        nombreGerente: ''
-    };
-    form.value?.reset();
-};
-
 // Cargar tipos de documento cuando el componente se monta
 onMounted(() => {
     fetchDocumentTypes();
+});
+
+// Watch para detectar cuando se cierra el diálogo
+watch(() => props.isDialogVisible, (newValue) => {
+    if (!newValue) {
+        resetForm();
+    }
 });
 </script>
 

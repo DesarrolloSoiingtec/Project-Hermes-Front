@@ -141,101 +141,200 @@
         </VCard>
 
         <!-- Diálogo para añadir nuevo concepto de servicio -->
-        <AddAPBDialog v-model:isDialogVisible="isAddServiceDialogVisible" @refresh="fetchData" />
+        <AddAPBDialog 
+            v-model:isDialogVisible="isAddServiceDialogVisible" 
+            :edit-data="currentItem"
+            @refresh="fetchData"
+            @update:isDialogVisible="handleDialogVisibility" 
+        />
         
         <!-- Diálogo para acuerdos -->
         <AddAgreementDialog v-model:isDialogVisible="isAgreementDialogVisible" :apb="currentItem" @refresh="fetchData" />
 
         <!-- Diálogo para ver detalles de un convenio -->
-        <VDialog v-model="isAgreementDetailsDialogVisible" max-width="600px">
-            <VCard>
-                <VCardText v-if="currentAgreement" class="pa-4">
-                    <div class="d-flex justify-space-between align-center mb-4">
+        <VDialog v-model="isAgreementDetailsDialogVisible" max-width="700px" persistent>
+            <VCard elevation="0" class="rounded-lg">
+                <!-- Header -->
+                <VCardTitle class="pa-6 pb-4">
+                    <div class="d-flex justify-space-between align-center">
                         <div class="d-flex align-center">
                             <VAvatar color="primary" class="me-3" size="42">
                                 <VIcon icon="ri-file-text-line" size="24" />
                             </VAvatar>
                             <div>
-                                <h3 class="text-h5 mb-0">{{ currentAgreement.name }}</h3>
-                                <span class="text-caption text-medium-emphasis">
+                                <h2 class="text-h5 font-weight-medium">{{ currentAgreement.name }}</h2>
+                                <span class="text-body-2 text-grey-darken-1">
                                     Convenio #{{ currentAgreement.number }}
                                 </span>
                             </div>
                         </div>
-                        <VBtn icon variant="text" @click="isAgreementDetailsDialogVisible = false">
-                            <VIcon>ri-close-line</VIcon>
+                        <VBtn 
+                            icon 
+                            variant="text" 
+                            size="small"
+                            class="text-grey-darken-1"
+                            @click="isAgreementDetailsDialogVisible = false"
+                        >
+                            <VIcon size="20">ri-close-line</VIcon>
                         </VBtn>
                     </div>
-                    
-                    <VDivider class="mb-3" />
-                    
-                    <VRow>
-                        <VCol cols="12" md="6">
-                            <div class="mb-3">
-                                <p class="text-subtitle-2 font-weight-medium text-primary mb-1">Tipo de Convenio:</p>
-                                <p class="text-body-1">
-                                    <VChip size="small" color="primary" variant="tonal" class="me-1">
-                                        {{ getTipoConvenio(currentAgreement.type) }}
-                                    </VChip>
-                                </p>
-                            </div>
+                </VCardTitle>
+                
+                <VDivider class="mx-6" />
+                
+                <!-- Content -->
+                <VCardText v-if="currentAgreement" class="pa-6">
+                    <VRow class="mb-0">
+                        <!-- Información básica -->
+                        <VCol cols="12" class="pb-4">
+                            <h3 class="c-primary text-subtitle-1 font-weight-medium mb-3 text-grey-darken-2">Información General</h3>
+                            <VRow>
+                                <VCol cols="12" md="6">
+                                    <div class="mb-4">
+                                        <label class="text-caption font-weight-medium text-grey-darken-1 mb-1 d-block">TIPO DE CONVENIO</label>
+                                        <p class="text-body-1 mb-0 font-weight-medium">{{ getTipoConvenio(currentAgreement.type) }}</p>
+                                    </div>
+                                </VCol>
+                                
+                                <VCol cols="12" md="6">
+                                    <div class="mb-4">
+                                        <label class="text-caption font-weight-medium text-grey-darken-1 mb-1 d-block">CÓDIGO REPS</label>
+                                        <p class="text-body-1 mb-0">{{ currentAgreement.reps_code || 'No especificado' }}</p>
+                                    </div>
+                                </VCol>
+                                
+                                <VCol cols="12" md="6">
+                                    <div class="mb-4">
+                                        <label class="text-caption font-weight-medium text-grey-darken-1 mb-1 d-block">MODALIDAD DE CONTRATACIÓN</label>
+                                        <p class="text-body-1 mb-0">{{ getModalidadContratacion(currentAgreement.contracting_modality) }}</p>
+                                    </div>
+                                </VCol>
+                                
+                                <VCol cols="12" md="6">
+                                    <div class="mb-4">
+                                        <label class="text-caption font-weight-medium text-grey-darken-1 mb-1 d-block">NIVEL DE COMPLEJIDAD</label>
+                                        <p class="text-body-1 mb-0">{{ getNivelComplejidad(currentAgreement.complexity_level) }}</p>
+                                    </div>
+                                </VCol>
+                            </VRow>
                         </VCol>
                         
-                        <VCol cols="12" md="6">
-                            <div class="mb-3">
-                                <p class="text-subtitle-2 font-weight-medium text-primary mb-1">Código REPS:</p>
-                                <p class="text-body-1">{{ currentAgreement.reps_code || 'No especificado' }}</p>
+                        <!-- Servicios -->
+                        <VCol cols="12" class="py-4">
+                            <VDivider class="mb-4" />
+                            <h3 class="c-primary text-subtitle-1 font-weight-medium mb-3 text-grey-darken-2">Servicios Contratados</h3>
+                            <div v-if="currentAgreement.serviciosNombres?.length">
+                                <div class="d-flex flex-wrap gap-2">
+                                    <span
+                                        v-for="servicio in currentAgreement.serviciosNombres"
+                                        :key="servicio"
+                                        class="text-body-2 px-3 py-1 bg-grey-lighten-4 rounded text-grey-darken-2"
+                                    >
+                                        {{ servicio }}
+                                    </span>
+                                </div>
                             </div>
+                            <p v-else class="text-body-2 text-grey-darken-1 mb-0">
+                                No hay servicios contratados
+                            </p>
                         </VCol>
                         
-                        <VCol cols="12" md="6">
-                            <div class="mb-3">
-                                <p class="text-subtitle-2 font-weight-medium text-primary mb-1">Fecha de inicio:</p>
-                                <p class="text-body-1 d-flex align-center">
-                                    <VIcon icon="ri-calendar-line" size="16" class="me-1" />
-                                    {{ formatDate(currentAgreement.start_date) }}
-                                </p>
-                            </div>
+                        <!-- Fechas y valores -->
+                        <VCol cols="12" class="py-4">
+                            <VDivider class="mb-4" />
+                            <h3 class="c-primary text-subtitle-1 font-weight-medium mb-3 text-grey-darken-2">Detalles del Contrato</h3>
+                            <VRow>
+                                <VCol cols="12" md="6">
+                                    <div class="mb-4">
+                                        <label class="text-caption font-weight-medium text-grey-darken-1 mb-1 d-block">FECHA DE INICIO</label>
+                                        <p class="text-body-1 mb-0 d-flex align-center">
+                                            <VIcon icon="ri-calendar-line" size="16" class="me-2 text-grey-darken-1" />
+                                            {{ formatDate(currentAgreement.start_date) }}
+                                        </p>
+                                    </div>
+                                </VCol>
+                                
+                                <VCol cols="12" md="6">
+                                    <div class="mb-4">
+                                        <label class="text-caption font-weight-medium text-grey-darken-1 mb-1 d-block">FECHA DE FIN</label>
+                                        <p class="text-body-1 mb-0 d-flex align-center">
+                                            <VIcon icon="ri-calendar-line" size="16" class="me-2 text-grey-darken-1" />
+                                            {{ formatDate(currentAgreement.end_date) }}
+                                        </p>
+                                    </div>
+                                </VCol>
+                                
+                                <VCol cols="12" md="6">
+                                    <div class="mb-4">
+                                        <label class="text-caption font-weight-medium text-grey-darken-1 mb-1 d-block">VALOR DEL CONVENIO</label>
+                                        <p class="text-h6 d-flex align-center">
+                                            {{ formatCurrency(currentAgreement.value_agreement) }}
+                                        </p>
+                                    </div>
+                                </VCol>
+                                
+                                <VCol cols="12" md="6">
+                                    <div class="mb-4">
+                                        <label class="text-caption font-weight-medium text-grey-darken-1 mb-1 d-block">PERIODICIDAD DE FACTURACIÓN</label>
+                                        <p class="text-body-1 mb-0">{{ getPeriodicidad(currentAgreement.billing_periodicity) }}</p>
+                                    </div>
+                                </VCol>
+                            </VRow>
                         </VCol>
                         
-                        <VCol cols="12" md="6">
-                            <div class="mb-3">
-                                <p class="text-subtitle-2 font-weight-medium text-primary mb-1">Fecha de fin:</p>
-                                <p class="text-body-1 d-flex align-center">
-                                    <VIcon icon="ri-calendar-line" size="16" class="me-1" />
-                                    {{ formatDate(currentAgreement.end_date) }}
-                                </p>
-                            </div>
-                        </VCol>
-                        
-                        <VCol cols="12">
+                        <!-- Descripción -->
+                        <VCol cols="12" class="pt-4">
+                            <VDivider class="mb-4" />
                             <div>
-                                <p class="text-subtitle-2 font-weight-medium text-primary mb-1">Valor del convenio:</p>
-                                <p class="text-h6 font-weight-bold d-flex align-center">
-                                    <VIcon icon="ri-money-dollar-circle-line" size="20" class="me-1" />
-                                    {{ formatCurrency(currentAgreement.value_agreement) }}
-                                </p>
-                            </div>
-                        </VCol>
-                        
-                        <VCol cols="12">
-                            <VDivider class="mb-3" />
-                            <div class="mb-3">
-                                <p class="text-subtitle-2 font-weight-medium text-primary mb-1">Descripción:</p>
-                                <VCard variant="outlined" class="pa-3 bg-grey-lighten-5">
-                                    <p class="text-body-1 mb-0">{{ currentAgreement.description || 'Sin descripción' }}</p>
-                                </VCard>
+                                <label class="c-primary text-caption font-weight-medium text-grey-darken-1 mb-2 d-block">Objeto del contrato</label>
+                                <div class="pa-4 bg-grey-lighten-5 rounded border">
+                                    <p class="text-body-1 mb-0 text-grey-darken-2 line-height-1-6">
+                                        {{ currentAgreement.description || 'Sin descripción' }}
+                                    </p>
+                                </div>
                             </div>
                         </VCol>
                     </VRow>
                 </VCardText>
+                
+                <!-- Actions -->
                 <VDivider />
-                <VCardActions class="pa-4 d-flex justify-end">
-                    <VBtn color="error" variant="tonal" prepend-icon="ri-delete-bin-6-line" @click="deleteAgreement">
+                <VCardActions class="pa-6 d-flex justify-end">
+                    <VBtn 
+                        variant="text" 
+                        color="error" 
+                        class="me-2"
+                        @click="deleteAgreement" 
+                        :loading="isLoading"
+                    >
+                        <VIcon start>ri-delete-bin-6-line</VIcon>
                         Eliminar
                     </VBtn>
-                    <VBtn color="primary" variant="tonal" prepend-icon="ri-close-line" @click="isAgreementDetailsDialogVisible = false">
+                    <VBtn 
+                        variant="elevated" 
+                        color="primary" 
+                        @click="isAgreementDetailsDialogVisible = false"
+                    >
                         Cerrar
+                    </VBtn>
+                </VCardActions>
+            </VCard>
+        </VDialog>
+
+        <!-- Diálogo de confirmación de eliminación -->
+        <VDialog v-model="isDeleteConfirmDialogVisible" max-width="400">
+            <VCard>
+                <VCardTitle class="text-h6">Confirmar eliminación</VCardTitle>
+                <VCardText>
+                    ¿Está seguro que desea eliminar este registro? Esta acción no se puede deshacer.
+                </VCardText>
+                <VCardActions>
+                    <VSpacer />
+                    <VBtn color="primary" variant="text" @click="isDeleteConfirmDialogVisible = false">
+                        Cancelar
+                    </VBtn>
+                    <VBtn color="error" variant="flat" @click="deleteItem">
+                        Eliminar
                     </VBtn>
                 </VCardActions>
             </VCard>
@@ -244,7 +343,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import AddAPBDialog from '@/components/dialogs/settings/apb/AddAPBDialog.vue'
 import AddAgreementDialog from '@/components/dialogs/settings/apb/AddAgreementDialog.vue'
 
@@ -252,6 +351,7 @@ import AddAgreementDialog from '@/components/dialogs/settings/apb/AddAgreementDi
 const searchQuery = ref('')
 const originalData = ref([])
 const isLoading = ref(false)
+const todosLosServicios = ref([])
 
 // Función para obtener datos de la API
 const fetchData = async () => {
@@ -312,11 +412,19 @@ const isAgreementDialogVisible = ref(false)
 const currentItem = ref(null)
 const isDeleteConfirmDialogVisible = ref(false)
 
+// Función para manejar la visibilidad del diálogo
+const handleDialogVisibility = (isVisible) => {
+    isAddServiceDialogVisible.value = isVisible;
+    if (!isVisible) {
+        currentItem.value = null;
+    }
+};
+
 // Función para editar un elemento
 const editItem = (item) => {
-    currentItem.value = item
-    isEditServiceDialogVisible.value = true
-}
+    currentItem.value = { ...item }; // Crear una copia del item
+    isAddServiceDialogVisible.value = true;
+};
 
 // Función para ver detalles de un elemento
 const viewDetails = (item) => {
@@ -335,11 +443,12 @@ const deleteItem = async () => {
     if (!currentItem.value) return
 
     try {
-        // Aquí iría la llamada a la API para eliminar el elemento
-        // Por ejemplo:
-        // await $api(`a2B3c4-D5e6F7-G8h9I0-J1k2L3-M4n5O6/delete/apb/${currentItem.value.id}`, {
-        //     method: 'DELETE',
-        // })
+        await $api('a2B3c4-D5e6F7-G8h9I0-J1k2L3-M4n5O6/delete/apb', {
+            method: 'POST',
+            body: {
+                id: currentItem.value.id
+            }
+        })
 
         // Actualizar la lista después de eliminar
         fetchData()
@@ -404,8 +513,9 @@ const avatarText = (name) => {
 }
 
 // Cargar datos cuando el componente se monta
-onMounted(() => {
-    fetchData()
+onMounted(async () => {
+    await fetchServicios(); // Primero cargamos los servicios
+    fetchData(); // Luego cargamos los datos principales
 })
 
 // Variable para controlar la fila expandida
@@ -442,11 +552,50 @@ const handleAgreementCreated = (convenio) => {
 const isAgreementDetailsDialogVisible = ref(false)
 const currentAgreement = ref(null)
 
-// Función para ver detalles de un acuerdo
+// Función para obtener todos los servicios
+const fetchServicios = async () => {
+    try {
+        const response = await $api('y2Z3x4-A5B6C7-D8E9F0-G1H2I3-J4K5L6/get/concept/services', {
+            method: 'GET'
+        });
+
+        if (response && Array.isArray(response)) {
+            todosLosServicios.value = response;
+            console.log('Servicios disponibles cargados:', todosLosServicios.value);
+        }
+    } catch (error) {
+        console.error('Error al obtener los servicios:', error);
+    }
+};
+
+// Función para obtener los nombres de los servicios contratados
+const obtenerNombresServicios = (serviciosIds) => {
+    try {
+        if (!serviciosIds) return [];
+        
+        const idsArray = JSON.parse(serviciosIds);
+        if (!Array.isArray(idsArray)) return [];
+
+        return idsArray
+            .map(id => {
+                const servicio = todosLosServicios.value.find(s => s.id === Number(id));
+                return servicio ? servicio.name : null;
+            })
+            .filter(nombre => nombre !== null);
+    } catch (error) {
+        console.error('Error al procesar servicios:', error);
+        return [];
+    }
+};
+
+// Modificar la función viewAgreementDetails para incluir los servicios
 const viewAgreementDetails = (agreement) => {
-    currentAgreement.value = agreement
-    isAgreementDetailsDialogVisible.value = true
-}
+    currentAgreement.value = {
+        ...agreement,
+        serviciosNombres: obtenerNombresServicios(agreement.contracted_services)
+    };
+    isAgreementDetailsDialogVisible.value = true;
+};
 
 // Función para formatear fechas
 const formatDate = (dateString) => {
@@ -502,6 +651,60 @@ const deleteAgreement = async () => {
         console.error('Error al eliminar el convenio:', error)
     }
 }
+
+// Añadir las nuevas funciones auxiliares en la sección de script
+const getModalidadContratacion = (modalidad) => {
+    const modalidades = {
+        'capitacion': 'Capitación',
+        'evento': 'Evento',
+        'paquete': 'Paquete',
+        'pgp': 'Presupuesto Global Prospectivo',
+        'mixta': 'Mixta'
+    };
+    return modalidades[modalidad] || modalidad;
+};
+
+const getNivelComplejidad = (nivel) => {
+    const niveles = {
+        'baja': 'Baja',
+        'media': 'Media',
+        'alta': 'Alta'
+    };
+    return niveles[nivel] || nivel;
+};
+
+const getPeriodicidad = (periodicidad) => {
+    const periodicidades = {
+        'quincenal': 'Quincenal',
+        'mensual': 'Mensual',
+        'bimestral': 'Bimestral',
+        'trimestral': 'Trimestral',
+        'semestral': 'Semestral',
+        'anual': 'Anual',
+        'contra_prestacion': 'Contra prestación'
+    };
+    return periodicidades[periodicidad] || periodicidad;
+};
+
+const getModalidadColor = (modalidad) => {
+    const colores = {
+        'capitacion': 'success',
+        'evento': 'info',
+        'paquete': 'warning',
+        'pgp': 'primary',
+        'mixta': 'secondary'
+    };
+    return colores[modalidad] || 'primary';
+};
+
+const getComplejidadColor = (nivel) => {
+    const colores = {
+        'baja': 'success',
+        'media': 'warning',
+        'alta': 'error'
+    };
+    return colores[nivel] || 'primary';
+};
 </script>
 
 <style scoped>
@@ -515,5 +718,8 @@ h1 {
     color: #42b983;
     text-align: center;
     margin-top: 60px;
+}
+.c-primary {
+    color: #0099af;
 }
 </style>

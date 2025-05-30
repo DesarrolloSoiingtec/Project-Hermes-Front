@@ -18,16 +18,22 @@
                                 v-model="formData.nombre"
                                 label="Nombre"
                                 variant="outlined"
-                                :rules="[v => !!v || 'El nombre es requerido']"
+                                :rules="[
+                                    v => !!v || 'El nombre es requerido',
+                                    v => (v && v.length <= 255) || 'El nombre no puede exceder los 255 caracteres'
+                                ]"
                             />
                         </VCol>
                         
                         <VCol cols="6">
                             <VTextField
-                                v-model="formData.numeroContrato"
+                                v-model="formData.numero_contrato"
                                 label="Número de Contrato"
                                 variant="outlined"
-                                :rules="[v => !!v || 'El número de contrato es requerido']"
+                                :rules="[
+                                    v => !!v || 'El número de contrato es requerido',
+                                    v => (v && v.length <= 255) || 'El número no puede exceder los 255 caracteres'
+                                ]"
                             />
                         </VCol>
                         
@@ -39,32 +45,31 @@
                                 item-title="title"
                                 item-value="value"
                                 variant="outlined"
-                                :rules="[v => !!v || 'El tipo de convenio es requerido']"
+                                :rules="[
+                                    v => !!v || 'El tipo de convenio es requerido',
+                                    v => (v && v.length <= 50) || 'El tipo no puede exceder los 50 caracteres'
+                                ]"
                             />
                         </VCol>
                         
                         <VCol cols="12">
                             <VTextField
-                                v-model="formData.apbNombre"
-                                :label="apb?.name || 'APB'"
-                                variant="outlined"
-                                disabled
-                            />
-                        </VCol>
-                        
-                        <VCol cols="12">
-                            <VTextField
-                                v-model="formData.codigoResp"
+                                v-model="formData.codigo_resp"
                                 label="Código Resp"
                                 variant="outlined"
+                                :rules="[
+                                    v => !!v || 'El código REPS es requerido',
+                                    v => (v && v.length <= 100) || 'El código no puede exceder los 100 caracteres'
+                                ]"
                             />
                         </VCol>
                         
                         <VCol cols="6">
                             <AppDateTimePicker
-                                v-model="formData.fechaInicio"
+                                v-model="formData.fecha_inicio"
                                 label="Fecha Inicio"
                                 placeholder="Seleccionar fecha"
+                                :rules="[v => !!v || 'La fecha de inicio es requerida']"
                                 @mousedown.stop
                                 @keydown.stop
                                 @focus.stop
@@ -73,28 +78,83 @@
                         
                         <VCol cols="6">
                             <AppDateTimePicker
-                            v-model="formData.fechaFin"
-                            label="Fecha Fin"
-                            placeholder="Seleccionar fecha"
-                            @mousedown.stop
-                            @keydown.stop
-                            @focus.stop
-                        />
-                        </VCol>
-                        
-                        <VCol cols="12">
-                            <VTextField
-                                v-model="formData.valorConvenio"
-                                label="Valor del Convenio"
-                                variant="outlined"
-                                type="number"
+                                v-model="formData.fecha_fin"
+                                label="Fecha Fin"
+                                placeholder="Seleccionar fecha"
+                                :rules="[
+                                    v => !!v || 'La fecha de fin es requerida',
+                                    v => !v || !formData.fecha_inicio || new Date(v) >= new Date(formData.fecha_inicio) || 'La fecha de fin debe ser posterior o igual a la fecha de inicio'
+                                ]"
+                                @mousedown.stop
+                                @keydown.stop
+                                @focus.stop
                             />
                         </VCol>
                         
                         <VCol cols="12">
+                            <VSelect
+                                v-model="formData.servicios_contratados"
+                                label="Servicios contratados"
+                                :items="serviciosContratados"
+                                item-title="title"
+                                item-value="value"
+                                variant="outlined"
+                                multiple
+                                chips
+                                :rules="[v => (v && v.length > 0) || 'Debe seleccionar al menos un servicio']"
+                            />
+                        </VCol>
+
+                        <VCol cols="6">
+                            <VTextField
+                                v-model="formData.valor_convenio"
+                                label="Valor del Convenio"
+                                variant="outlined"
+                                type="number"
+                                :rules="[v => !!v || 'El valor del convenio es requerido']"
+                            />
+                        </VCol>
+
+                        <VCol cols="6">
+                            <VSelect
+                                v-model="formData.periodicidad_facturacion"
+                                label="Periodicidad de facturación"
+                                :items="periodicidadFacturacion"
+                                item-title="title"
+                                item-value="value"
+                                variant="outlined"
+                                :rules="[v => !!v || 'La periodicidad de facturación es requerida']"
+                            />
+                        </VCol>
+
+                        <VCol cols="6">
+                            <VSelect
+                                v-model="formData.modalidad_contratacion"
+                                label="Modalidad de contratación"
+                                :items="modalidadesContratacion"
+                                item-title="title"
+                                item-value="value"
+                                variant="outlined"
+                                :rules="[v => !!v || 'La modalidad de contratación es requerida']"
+                            />
+                        </VCol>
+
+                        <VCol cols="6">
+                            <VSelect
+                                v-model="formData.nivel_complejidad"
+                                label="Nivel de complejidad"
+                                :items="nivelesComplejidad"
+                                item-title="title"
+                                item-value="value"
+                                variant="outlined"
+                                :rules="[v => !!v || 'El nivel de complejidad es requerido']"
+                            />
+                        </VCol>
+
+                        <VCol cols="12">
                             <VTextarea
                                 v-model="formData.descripcion"
-                                label="Descripción"
+                                label="Objeto del contrato"
                                 variant="outlined"
                                 rows="3"
                             />
@@ -142,31 +202,86 @@ const form = ref(null);
 // Datos del formulario
 const formData = ref({
     nombre: '',
-    numeroContrato: '',
+    numero_contrato: '',
     tipo: '',
-    apbNombre: '',
-    codigoResp: '',
-    fechaInicio: null,
-    fechaFin: null,
-    valorConvenio: null,
-    descripcion: ''
+    apb_id: null,
+    codigo_resp: '',
+    fecha_inicio: null,
+    fecha_fin: null,
+    valor_convenio: null,
+    descripcion: '',
+    modalidad_contratacion: '',
+    servicios_contratados: [],
+    nivel_complejidad: '',
+    periodicidad_facturacion: '',
+    estado: 'activo' // Valor por defecto
 });
 
 // Opciones para el select de tipo de convenio
 const tiposConvenio = ref([
-    { title: 'Contributivo cotizante', value: 'Contributivo_cotizante' },
-    { title: 'Contributivo beneficiario', value: 'Contributivo_beneficiario' },
-    { title: 'Contributivo adicional', value: 'Contributivo_adicional' },
-    { title: 'Subsidiado', value: 'Subsidiado' },
-    { title: 'No afiliado', value: 'No_afiliado' },
-    { title: 'Especial o Excepcion cotizante', value: 'Especial_o_Excepcion_cotizante' },
-    { title: 'Especial o Excepcion beneficiario', value: 'Especial_o_Excepcion_beneficiario' },
-    { title: 'Personas privadas de la libertad a cargo del Fondo Nacional de Salud', value: 'Personas_privadas_de_la_libertad_a_cargo_del_Fondo_Nacional_de_Salud' },
-    { title: 'Tomador / Amparado ARL', value: 'Tomador_/_Amparado_ARL' },
-    { title: 'Tomador / Amparado SOAT', value: 'Tomador_/_Amparado_SOAT' },
-    { title: 'Tomador / Amparado Planes voluntarios de salud', value: 'Tomador_/_Amparado_Planes_voluntarios_de_salud' },
-    { title: 'Particular', value: 'Particular' },
-    { title: 'Especial o Exepcion no cotizante Ley 352 de 1997', value: 'Especial_o_Exepcion_no_cotizante_Ley_352_de_1997' }
+    { title: 'Subsidiado', value: 'subsidiado' },
+    { title: 'Contributivo', value: 'contributivo' },
+    { title: 'Fuerzas Militares', value: 'fuerzas_militares' },
+    { title: 'Particular', value: 'particular' }
+]);
+
+// Opciones para los nuevos campos
+const modalidadesContratacion = ref([
+    { title: 'Capitación', value: 'capitacion' },
+    { title: 'Evento', value: 'evento' },
+    { title: 'Paquete', value: 'paquete' },
+    { title: 'Presupuesto Global Prospectivo', value: 'pgp' },
+    { title: 'Mixta', value: 'mixta' }
+]);
+
+const serviciosContratados = ref([]);
+
+// Función para cargar los servicios contratados desde la API
+const fetchServicios = async () => {
+    try {
+        const response = await $api('y2Z3x4-A5B6C7-D8E9F0-G1H2I3-J4K5L6/get/concept/services', {
+            method: 'GET'
+        });
+
+        if (response && Array.isArray(response)) {
+            serviciosContratados.value = response.map(servicio => ({
+                title: servicio.name,
+                value: servicio.id
+            }));
+        } else {
+            console.error('Formato de respuesta inesperado para servicios:', response);
+        }
+    } catch (error) {
+        console.error('Error al obtener los servicios:', error);
+    }
+};
+
+// Cargar los servicios cuando el componente se monta
+onMounted(() => {
+    fetchServicios();
+});
+
+const nivelesComplejidad = ref([
+    { title: 'Baja', value: 'baja' },
+    { title: 'Media', value: 'media' },
+    { title: 'Alta', value: 'alta' }
+]);
+
+const periodicidadFacturacion = ref([
+    { title: 'Quincenal', value: 'quincenal' },
+    { title: 'Mensual', value: 'mensual' },
+    { title: 'Bimestral', value: 'bimestral' },
+    { title: 'Trimestral', value: 'trimestral' },
+    { title: 'Semestral', value: 'semestral' },
+    { title: 'Anual', value: 'anual' },
+    { title: 'Contra prestación', value: 'contra_prestacion' },
+]);
+
+const estadosConvenio = ref([
+    { title: 'Activo', value: 'activo' },
+    { title: 'Suspendido', value: 'suspendido' },
+    { title: 'Finalizado', value: 'finalizado' },
+    { title: 'En renovación', value: 'en_renovacion' }
 ]);
 
 // Computed property para manejar v-model del diálogo
@@ -177,6 +292,7 @@ const dialogModel = computed({
 
 // Métodos
 const closeDialog = () => {
+    resetForm();
     dialogModel.value = false;
 };
 
@@ -193,9 +309,28 @@ const saveActivity = async () => {
     try {
         isLoading.value = true;
         
-        // Verificar que todos los campos requeridos estén completos
-        if (!formData.value.nombre || !formData.value.numeroContrato || !formData.value.tipo) {
+        // Verificar que todos los campos requeridos estén completos y las validaciones
+        if (!formData.value.nombre || !formData.value.numero_contrato || !formData.value.tipo || 
+            !formData.value.codigo_resp || !formData.value.fecha_inicio || !formData.value.fecha_fin || 
+            !formData.value.valor_convenio || !formData.value.modalidad_contratacion ||
+            !formData.value.servicios_contratados.length || !formData.value.nivel_complejidad ||
+            !formData.value.periodicidad_facturacion || !formData.value.estado) {
             console.error('Faltan campos requeridos');
+            return;
+        }
+
+        // Validar que el valor del convenio sea un número válido
+        const valorConvenio = parseFloat(formData.value.valor_convenio);
+        if (isNaN(valorConvenio)) {
+            console.error('El valor del convenio debe ser un número válido');
+            return;
+        }
+        
+        // Validar fechas
+        const fechaInicio = new Date(formData.value.fecha_inicio);
+        const fechaFin = new Date(formData.value.fecha_fin);
+        if (fechaFin < fechaInicio) {
+            console.error('La fecha de fin debe ser posterior o igual a la fecha de inicio');
             return;
         }
         
@@ -204,104 +339,73 @@ const saveActivity = async () => {
             method: 'POST',
             body: {
                 nombre: formData.value.nombre,
-                numero_contrato: formData.value.numeroContrato,
+                numero_contrato: formData.value.numero_contrato,
                 tipo: formData.value.tipo,
-                apb_id: props.apb?.id || null,
-                codigo_resp: formData.value.codigoResp,
-                fecha_inicio: formData.value.fechaInicio,
-                fecha_fin: formData.value.fechaFin,
-                valor_convenio: formData.value.valorConvenio,
-                descripcion: formData.value.descripcion
+                apb_id: props.apb?.id,
+                codigo_resp: formData.value.codigo_resp,
+                fecha_inicio: formData.value.fecha_inicio,
+                fecha_fin: formData.value.fecha_fin,
+                valor_convenio: valorConvenio,
+                descripcion: formData.value.descripcion || null,
+                modalidad_contratacion: formData.value.modalidad_contratacion,
+                servicios_contratados: formData.value.servicios_contratados,
+                nivel_complejidad: formData.value.nivel_complejidad,
+                periodicidad_facturacion: formData.value.periodicidad_facturacion,
+                estado: formData.value.estado
             }
         });
         
         console.log('Respuesta de creación de Convenio:', response);
         
-        // Verificar si la respuesta fue exitosa (mensaje de éxito o datos)
-        if (response && (response.message === "Convenio creado exitosamente" || response.data)) {
-            // Emitir evento con los datos del formulario
+        // Si la respuesta es exitosa
+        if (response && (response.message === 'Convenio creado exitosamente' || response.data)) {
+            // Emitir evento de refresco
             emit('refresh');
-            
-            // Limpiar formulario y cerrar diálogo
+            // Limpiar el formulario
             resetForm();
+            // Cerrar el diálogo
             closeDialog();
-        } else {
-            console.error('Error al crear Convenio:', response);
-            // Aquí podrías mostrar un mensaje de error al usuario
         }
         
     } catch (error) {
         console.error('Error al guardar el convenio:', error);
-        // Aquí podrías mostrar un mensaje de error al usuario
+        if (error.response?.data?.message) {
+            console.error('Mensaje del servidor:', error.response.data.message);
+        }
     } finally {
         isLoading.value = false;
     }
 };
 
 const resetForm = () => {
+    // Resetear todos los campos del formulario
     formData.value = {
         nombre: '',
-        numeroContrato: '',
+        numero_contrato: '',
         tipo: '',
-        apbNombre: '',
-        codigoResp: '',
-        fechaInicio: null,
-        fechaFin: null,
-        valorConvenio: null,
-        descripcion: ''
+        apb_id: null,
+        codigo_resp: '',
+        fecha_inicio: null,
+        fecha_fin: null,
+        valor_convenio: null,
+        descripcion: '',
+        modalidad_contratacion: '',
+        servicios_contratados: [],
+        nivel_complejidad: '',
+        periodicidad_facturacion: '',
+        estado: 'activo'
     };
     
-    if (form.value) form.value.reset();
-};
-
-// Asumiendo que tienes una función que maneja el envío del formulario, como:
-const saveAgreement = async () => {
-  try {
-    isLoading.value = true;
-    
-    // Llamada a la API para crear el convenio
-    const response = await $api('ruta/a/tu/api/convenios', {
-      method: 'POST',
-      body: formData.value,
-    });
-    
-    console.log('Respuesta de creación de Convenio:', response);
-    
-    // Verificar si la respuesta fue exitosa
-    if (response && (response.message === "Convenio creado exitosamente" || response.data)) {
-      // 1. Limpiar las variables del formulario
-      resetForm();
-      
-      // 2. Cerrar el modal
-      emit('update:isDialogVisible', false);
-      
-      // 3. Actualizar la tabla padre
-      emit('refresh');
-      
-      // Opcional: Mostrar mensaje de éxito
-      useSnackbar({
-        text: 'Convenio creado exitosamente',
-        color: 'success',
-      });
+    // Resetear la validación del formulario
+    if (form.value) {
+        form.value.reset();
     }
-  } catch (error) {
-    console.error('Error al crear el convenio:', error);
-    
-    // Opcional: Mostrar mensaje de error
-    useSnackbar({
-      text: 'Error al crear el convenio',
-      color: 'error',
-    });
-  } finally {
-    isLoading.value = false;
-  }
 };
-
 
 // Actualizar el nombre del APB cuando cambia el prop
 watch(() => props.apb, (newValue) => {
     if (newValue) {
-        formData.value.apbNombre = newValue.name || '';
+        formData.value.apb_id = newValue.id;
     }
 }, { immediate: true });
 

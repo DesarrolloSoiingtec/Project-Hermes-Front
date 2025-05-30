@@ -13,14 +13,16 @@
       <VCardText>
         <div class="d-flex justify-space-between align-center mb-4">
           <h3 class="text-h6">{{ showUploader ? 'Gestión de archivos' : 'Archivos registrados' }}</h3>
-          <VBtn
-            v-if="showUploader"
-            color="secondary"
-            prepend-icon="ri-arrow-left-line"
-            @click="showUploader = false"
-          >
-            Volver a la lista
-          </VBtn>
+          <div class="d-flex gap-2">
+            <VBtn
+              v-if="!showUploader"
+              color="primary"
+              prepend-icon="ri-add-line"
+              @click="showFileUploader(currentItem)"
+            >
+              Añadir
+            </VBtn>
+          </div>
         </div>
         
         <!-- Tabla de cursos (visible cuando showUploader es false) -->
@@ -39,54 +41,68 @@
             <tr class="v-data-table__tr">
               <td :colspan="courseHeaders.length">
                 <div class="pa-4">
-                  <!-- Eliminada la sección de descripción del curso -->
-                  
                   <!-- Sección de archivos asociados -->
                   <div>
-                    <h4 class="text-subtitle-1 mb-2">Archivos del curso</h4>
+                    <div class="d-flex justify-space-between align-center mb-4">
+                      <h4 class="text-subtitle-1 mb-0">Archivos del curso</h4>
+                      <div class="d-flex gap-2">
+                        <VBtn
+                          v-if="courseFiles[slotProps.item.id]?.length > 0"
+                          color="error"
+                          variant="text"
+                          prepend-icon="ri-delete-bin-line"
+                          @click="iniciarSeleccionArchivos(slotProps.item)"
+                          v-show="!isSelectionMode || currentItem?.id !== slotProps.item.id"
+                        >
+                          Eliminar archivos
+                        </VBtn>
+                        <template v-if="isSelectionMode && currentItem?.id === slotProps.item.id">
+                          <VBtn
+                            color="error"
+                            variant="tonal"
+                            :disabled="!archivosSeleccionados.length"
+                            @click="confirmarEliminacion"
+                          >
+                            Eliminar seleccionados ({{ archivosSeleccionados.length }})
+                          </VBtn>
+                          <VBtn
+                            color="default"
+                            variant="text"
+                            @click="cancelarSeleccion"
+                          >
+                            Cancelar
+                          </VBtn>
+                        </template>
+                      </div>
+                    </div>
                     
                     <div v-if="loadingFiles" class="d-flex justify-center my-4">
                       <VProgressCircular indeterminate color="primary"></VProgressCircular>
                     </div>
                     
-                    <div v-else-if="courseFiles[slotProps.item.id] && courseFiles[slotProps.item.id].length > 0">
-                      <div class="file-chips-container d-flex flex-wrap gap-2">
-                        <VChip
-                          v-for="(file, index) in courseFiles[slotProps.item.id]"
-                          :key="index"
-                          size="large"
-                          class="file-chip pa-1 pl-0"
-                          color="primary"
-                          variant="outlined"
-                          style="cursor: pointer;"
-                          @click="previewServerFile(file)"
-                        >
-                          <template v-slot:prepend>
-                            <VAvatar size="32" color="primary" variant="tonal" class="d-flex align-center justify-center ml-1">
-                              <VIcon :icon="getFileIcon(file.name)" size="16"></VIcon>
-                            </VAvatar>
-                          </template>
-                          
-                          <div class="d-flex align-center ml-1">
-                            <span class="text-caption font-weight-medium text-truncate" style="max-width: 150px;">
-                              {{ file.name }}
-                            </span>
-                          </div>
-                          
-                          <template v-slot:append>
-                            <VBtn
-                              icon
-                              variant="text"
-                              color="primary"
-                              size="x-small"
-                              class="ml-1"
-                              @click.stop="downloadServerFile(file)"
-                            >
-                              <VIcon icon="ri-download-line" size="16"></VIcon>
-                            </VBtn>
-                          </template>
-                        </VChip>
-                      </div>
+                    <div v-else-if="courseFiles[slotProps.item.id] && courseFiles[slotProps.item.id].length > 0" class="d-flex flex-wrap gap-2">
+                      <VChip
+                        v-for="file in courseFiles[slotProps.item.id]"
+                        :key="file.id"
+                        :color="isSelectionMode && currentItem?.id === slotProps.item.id ? (isArchivoSeleccionado(file.id) ? 'primary' : 'default') : 'primary'"
+                        :variant="isSelectionMode && currentItem?.id === slotProps.item.id ? (isArchivoSeleccionado(file.id) ? 'flat' : 'outlined') : 'outlined'"
+                        :class="{ 
+                          'selectable': isSelectionMode && currentItem?.id === slotProps.item.id,
+                          'selected': isSelectionMode && currentItem?.id === slotProps.item.id && isArchivoSeleccionado(file.id)
+                        }"
+                        class="ma-1"
+                        @click="isSelectionMode && currentItem?.id === slotProps.item.id ? manejarSeleccionArchivo(file) : previewServerFile(file)"
+                      >
+                        <template v-if="isSelectionMode && currentItem?.id === slotProps.item.id" #prepend>
+                          <VIcon
+                            :icon="isArchivoSeleccionado(file.id) ? 'ri-checkbox-circle-fill' : 'ri-checkbox-blank-circle-line'"
+                            size="18"
+                            class="me-1"
+                          />
+                        </template>
+                        <VIcon :icon="getFileIcon(file.name)" size="18" class="me-1" />
+                        {{ file.name }}
+                      </VChip>
                     </div>
                     
                     <div v-else class="text-center pa-4 border rounded-lg">
@@ -336,23 +352,9 @@
                 <video 
                   :src="previewFile?.serverPath ? getFullVideoUrl(previewFile.serverPath) : getFileObjectUrl(previewFile)" 
                   controls 
-                  preload="auto"
                   class="rounded max-width-100"
                   style="max-height: 500px;"
-                  @loadedmetadata="handleVideoLoaded"
-                  @error="handleVideoError"
-                  crossorigin="anonymous"
-                  playsinline
-                >
-                  <source 
-                    :src="previewFile?.serverPath ? getFullVideoUrl(previewFile.serverPath) : getFileObjectUrl(previewFile)" 
-                    :type="previewFile?.type || 'video/mp4'"
-                  >
-                  Tu navegador no soporta el elemento de video.
-                </video>
-                <div v-if="videoError" class="text-error mt-2">
-                  {{ videoError }}
-                </div>
+                ></video>
               </div>
               
               <!-- Audio Preview -->
@@ -413,6 +415,30 @@
         </VDialog>
       </VCardText>
     </VCard>
+
+    <!-- Diálogo de confirmación de eliminación de archivos -->
+    <VDialog v-model="isDeleteFilesDialogVisible" max-width="400">
+      <VCard>
+        <VCardTitle class="text-h6">Confirmar eliminación</VCardTitle>
+        <VCardText>
+          ¿Está seguro que desea eliminar los archivos seleccionados? Esta acción no se puede deshacer.
+        </VCardText>
+        <VCardActions>
+          <VSpacer />
+          <VBtn color="default" variant="text" @click="isDeleteFilesDialogVisible = false">
+            Cancelar
+          </VBtn>
+          <VBtn 
+            color="error" 
+            variant="flat" 
+            :loading="isLoading"
+            @click="eliminarArchivosSeleccionados"
+          >
+            Eliminar
+          </VBtn>
+        </VCardActions>
+      </VCard>
+    </VDialog>
   </VDialog>
 </template>
 
@@ -461,8 +487,11 @@ const isLoading = ref(false)
 const courseFiles = ref({}) // Objeto para almacenar los archivos por ID de curso
 const loadingFiles = ref(false)
 
-// Agregar estas variables después de las otras variables ref
-const videoError = ref(null)
+// Variables para la selección de archivos
+const isSelectionMode = ref(false)
+const archivosSeleccionados = ref([])
+const isDeleteFilesDialogVisible = ref(false)
+const currentItem = ref(null)
 
 // Define table headers for courses
 const courseHeaders = [
@@ -680,13 +709,21 @@ const uploadFiles = async () => {
     } else {
       success.value = `${selectedFiles.value.length} archivos subidos correctamente a la base de datos`
       
+      // Guardar el ID del curso antes de limpiar
+      const courseId = selectedCourse.value.id
+      
       // Volver a la tabla después de un tiempo
-      setTimeout(() => {
+      setTimeout(async () => {
         showUploader.value = false
         selectedFiles.value = []
         success.value = null
-        // Recargar la lista de archivos después de subir
-        fetchCourses()
+        
+        // Recargar todos los archivos
+        await fetchAllCourseFiles()
+        
+        // También recargar los archivos específicos del curso
+        await fetchCourseFiles(courseId)
+        
       }, 1500)
     }
   } catch (error) {
@@ -697,8 +734,6 @@ const uploadFiles = async () => {
       error_details.value = typeof error.response._data === 'object' 
         ? JSON.stringify(error.response._data, null, 2)
         : error.response._data
-    } else {
-      error_details.value = error.message || "Error desconocido"
     }
   } finally {
     uploading.value = false
@@ -775,9 +810,7 @@ const getFullVideoUrl = (videoPath) => {
   // Si la ruta ya comienza con http, devolverla tal cual
   if (videoPath.startsWith('http')) return videoPath
   
-  // Agregar timestamp para evitar caché
-  const timestamp = new Date().getTime()
-  return `${storageUrl}${videoPath}?t=${timestamp}`
+  return storageUrl + videoPath
 }
 
 const closeDialog = () => {
@@ -907,29 +940,87 @@ onMounted(() => {
   fetchAllCourseFiles() // Cargar todos los archivos al montar el componente
 })
 
-// Agregar estas funciones después de las otras funciones
-const handleVideoLoaded = (event) => {
-  const video = event.target
-  videoError.value = null
+// Función para iniciar la selección de archivos
+const iniciarSeleccionArchivos = (item) => {
+  currentItem.value = item
+  isSelectionMode.value = true
+  archivosSeleccionados.value = []
+}
+
+// Función para manejar la selección de archivos
+const manejarSeleccionArchivo = (archivo) => {
+  if (!isSelectionMode.value) return
   
-  // Asegurarse de que el video esté listo para reproducirse
-  if (video.readyState >= 2) {
-    // Intentar cargar el video completo
-    video.load()
-    
-    // Intentar reproducir después de un breve retraso
-    setTimeout(() => {
-      video.play().catch(error => {
-        console.warn('Error al reproducir automáticamente:', error)
-      })
-    }, 100)
+  const index = archivosSeleccionados.value.indexOf(archivo.id)
+  if (index === -1) {
+    archivosSeleccionados.value.push(archivo.id)
+  } else {
+    archivosSeleccionados.value.splice(index, 1)
   }
 }
 
-const handleVideoError = (event) => {
-  const video = event.target
-  videoError.value = 'Error al cargar el video. Por favor, intente nuevamente.'
-  console.error('Error de video:', video.error)
+// Función para verificar si un archivo está seleccionado
+const isArchivoSeleccionado = (id) => {
+  return archivosSeleccionados.value.includes(id)
+}
+
+// Función para cancelar la selección
+const cancelarSeleccion = () => {
+  isSelectionMode.value = false
+  archivosSeleccionados.value = []
+  currentItem.value = null
+}
+
+// Función para confirmar eliminación
+const confirmarEliminacion = () => {
+  if (archivosSeleccionados.value.length === 0) return
+  isDeleteFilesDialogVisible.value = true
+}
+
+// Función para eliminar archivos seleccionados
+const eliminarArchivosSeleccionados = async () => {
+  try {
+    isLoading.value = true
+    
+    // Guardar el ID del curso antes de cualquier operación
+    const courseId = currentItem.value.id
+    
+    const response = await $api('x1Y2z3-A4B5C6-D7E8F9-G0H1I2-J3K4L5/siau/delete/file', {
+      method: 'POST',
+      body: {
+        course_id: courseId,
+        file_ids: archivosSeleccionados.value
+      }
+    })
+
+    if (response) {
+      // Cerrar el diálogo y limpiar la selección
+      isDeleteFilesDialogVisible.value = false
+      cancelarSeleccion()
+      
+      // Recargar todos los archivos
+      await fetchAllCourseFiles()
+      
+      // También recargar los archivos específicos del curso usando el ID guardado
+      await fetchCourseFiles(courseId)
+      
+      // Mostrar mensaje de éxito
+      success.value = 'Archivos eliminados correctamente'
+      setTimeout(() => {
+        success.value = null
+      }, 3000)
+    }
+  } catch (error) {
+    console.error('Error al eliminar archivos:', error)
+    error_exists.value = 'Error al eliminar los archivos'
+    if (error.response?._data) {
+      error_details.value = typeof error.response._data === 'object' 
+        ? JSON.stringify(error.response._data, null, 2)
+        : error.response._data
+    }
+  } finally {
+    isLoading.value = false
+  }
 }
 
 </script>
@@ -1015,5 +1106,24 @@ const handleVideoError = (event) => {
   font-family: monospace;
   font-size: 14px;
   line-height: 1.5;
+}
+
+.selectable {
+  cursor: pointer !important;
+  transition: all 0.2s ease;
+}
+
+.selectable:hover {
+  background-color: rgba(var(--v-theme-primary), 0.1);
+}
+
+.selected {
+  background-color: rgb(var(--v-theme-primary)) !important;
+  color: rgb(var(--v-theme-on-primary)) !important;
+}
+
+.selected:hover {
+  background-color: rgb(var(--v-theme-primary)) !important;
+  opacity: 0.9;
 }
 </style>

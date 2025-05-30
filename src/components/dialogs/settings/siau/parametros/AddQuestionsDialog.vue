@@ -37,10 +37,21 @@
                             <v-icon size="small" color="primary" class="me-2">ri-file-list-3-line</v-icon>
                             <span class="text-subtitle-2">{{ questionnaire.name }}</span>
                           </div>
-                          <v-chip :color="resolveActiveStatus(questionnaire.is_active).color" size="x-small"
-                            class="ms-2">
-                            {{ resolveActiveStatus(questionnaire.is_active).text }}
-                          </v-chip>
+                          <div class="d-flex align-center">
+                            <VBtn
+                              icon
+                              variant="text"
+                              color="primary"
+                              size="x-small"
+                              @click.stop="showQuestionnaireDetails(questionnaire)"
+                            >
+                              <VIcon size="18">ri-pencil-line</VIcon>
+                            </VBtn>
+                            <v-chip :color="resolveActiveStatus(questionnaire.is_active).color" size="x-small"
+                              class="me-2">
+                              {{ resolveActiveStatus(questionnaire.is_active).text }}
+                            </v-chip>
+                          </div>
                         </div>
                       </v-expansion-panel-title>
 
@@ -73,9 +84,21 @@
                                     />
                                   </v-avatar>
                                 </div>
-                                <v-list-item-title class="text-body-2">
+                                <v-list-item-title class="text-body-2" v-if="!question.isEditing">
                                   {{ question.text }}
                                 </v-list-item-title>
+                                <v-text-field
+                                  v-else
+                                  v-model="question.editText"
+                                  density="compact"
+                                  variant="outlined"
+                                  hide-details
+                                  class="mt-1 mb-1 question-edit-field"
+                                  @keyup.enter="saveQuestionEdit(question)"
+                                  @keyup.esc="cancelQuestionEdit(question)"
+                                  bg-color="white"
+                                  style="min-width: 300px; flex-grow: 1;"
+                                ></v-text-field>
                               </div>
                               <div class="d-flex align-center action-row">
                                 <v-btn size="x-small" icon variant="tonal" color="secondary" class="me-2 action-icon"
@@ -85,6 +108,17 @@
                                 <v-btn size="x-small" icon variant="tonal" color="error" class="me-2 action-icon"
                                   @click.stop="openDeleteConfirmation(question)" aria-label="Eliminar pregunta">
                                   <v-icon size="medium">ri-delete-bin-line</v-icon>
+                                </v-btn>
+                                <v-btn 
+                                  size="x-small" 
+                                  icon 
+                                  variant="tonal" 
+                                  :color="question.isEditing ? 'success' : 'warning'" 
+                                  class="me-2 action-icon"
+                                  @click.stop="question.isEditing ? saveQuestionEdit(question) : startQuestionEdit(question)"
+                                  :title="question.isEditing ? 'Guardar' : 'Editar'"
+                                >
+                                  <v-icon size="medium">{{ question.isEditing ? 'ri-check-line' : 'ri-pencil-line' }}</v-icon>
                                 </v-btn>
                                 <!-- Mostrar el botón de añadir respuestas solo si isMultipleChoice es true -->
                                 <v-btn 
@@ -295,6 +329,80 @@
     @confirm="confirmDelete"
     @cancel="closeDeleteConfirmation"
   />
+
+  <!-- Diálogo de detalles del cuestionario -->
+  <VDialog v-model="isQuestionnaireDetailsVisible" max-width="500">
+    <VCard>
+      <VCardTitle class="d-flex justify-space-between align-center pa-4">
+        <span class="text-h6">Editar Cuestionario</span>
+        <VBtn icon variant="text" @click="closeQuestionnaireDetails">
+          <VIcon>ri-close-line</VIcon>
+        </VBtn>
+      </VCardTitle>
+      
+      <VDivider />
+      
+      <VCardText class="pa-4" v-if="selectedQuestionnaireDetails">
+        <VForm ref="questionnaireForm" @submit.prevent="saveQuestionnaireChanges">
+          <div class="mb-4">
+            <p class="text-caption text-medium-emphasis mb-1">NOMBRE</p>
+            <VTextField
+              v-model="editedQuestionnaire.name"
+              variant="outlined"
+              density="compact"
+              :rules="[v => !!v || 'El nombre es requerido']"
+              hide-details="auto"
+            />
+          </div>
+          
+          <div>
+            <p class="text-caption text-medium-emphasis mb-1">DESCRIPCIÓN</p>
+            <VTextarea
+              v-model="editedQuestionnaire.description"
+              variant="outlined"
+              rows="3"
+              hide-details="auto"
+            />
+          </div>
+
+          <!-- Alerta de error -->
+          <VAlert
+            v-if="updateError"
+            type="error"
+            variant="tonal"
+            density="compact"
+            class="mt-4"
+            closable
+            @click:close="updateError = ''"
+          >
+            {{ updateError }}
+          </VAlert>
+        </VForm>
+      </VCardText>
+      
+      <VDivider />
+      
+      <VCardActions class="pa-4">
+        <VSpacer />
+        <VBtn
+          color="error"
+          variant="text"
+          @click="closeQuestionnaireDetails"
+          :disabled="isUpdating"
+        >
+          Cancelar
+        </VBtn>
+        <VBtn
+          color="primary"
+          @click="saveQuestionnaireChanges"
+          :loading="isUpdating"
+          :disabled="!editedQuestionnaire.name"
+        >
+          Guardar
+        </VBtn>
+      </VCardActions>
+    </VCard>
+  </VDialog>
 </template>
 
 <script setup>
@@ -1070,6 +1178,162 @@ const onQuestionDeleted = async () => {
   await fetchAllQuestions();
   showSuccess('Pregunta eliminada correctamente');
 };
+
+// Variables para el diálogo de detalles del cuestionario
+const isQuestionnaireDetailsVisible = ref(false)
+const selectedQuestionnaireDetails = ref(null)
+
+// Variables para la edición del cuestionario
+const isUpdating = ref(false)
+const editedQuestionnaire = ref({
+  name: '',
+  description: ''
+})
+const updateError = ref('')
+const questionnaireForm = ref(null)
+
+// Función para mostrar los detalles del cuestionario
+const showQuestionnaireDetails = (questionnaire) => {
+  selectedQuestionnaireDetails.value = questionnaire
+  editedQuestionnaire.value = {
+    name: questionnaire.name,
+    description: questionnaire.description || ''
+  }
+  updateError.value = ''
+  isQuestionnaireDetailsVisible.value = true
+}
+
+// Función para cerrar el diálogo
+const closeQuestionnaireDetails = () => {
+  isQuestionnaireDetailsVisible.value = false
+  selectedQuestionnaireDetails.value = null
+  editedQuestionnaire.value = {
+    name: '',
+    description: ''
+  }
+  updateError.value = ''
+}
+
+// Función para guardar los cambios
+const saveQuestionnaireChanges = async () => {
+  if (!editedQuestionnaire.value.name) return
+
+  try {
+    isUpdating.value = true
+    updateError.value = ''
+
+    const formData = new FormData()
+    formData.append('questionnaire_id', selectedQuestionnaireDetails.value.id)
+    formData.append('name', editedQuestionnaire.value.name)
+    formData.append('description', editedQuestionnaire.value.description || '')
+
+    const response = await $api('h1I2j3-K4l5M6-N7o8P9-Q0r1S2-T3u4V5/siau/update/questionnaire', {
+      method: 'POST',
+      body: formData
+    })
+
+    console.log('Respuesta del servidor:', response)
+
+    // Verificar si la respuesta indica éxito (más flexible)
+    if (response && (
+      response.status === 200 || 
+      response.code === 200 || 
+      response.message === 200 ||
+      response.message === "success" ||
+      response.success === true ||
+      (typeof response === 'object' && !response.error)
+    )) {
+      // Actualizar los datos locales
+      selectedQuestionnaireDetails.value = {
+        ...selectedQuestionnaireDetails.value,
+        name: editedQuestionnaire.value.name,
+        description: editedQuestionnaire.value.description
+      }
+
+      // Recargar todos los datos
+      await fetchQuestions()
+      await fetchQuestionnaires()
+      await fetchAllQuestions()
+      
+      // Cerrar el diálogo y mostrar mensaje de éxito
+      closeQuestionnaireDetails()
+      showSuccess('Cuestionario actualizado correctamente')
+    } else {
+      console.error('Respuesta inesperada del servidor:', response)
+      updateError.value = response?.message_text || 'Error al actualizar el cuestionario'
+    }
+  } catch (error) {
+    console.error('Error al actualizar el cuestionario:', error)
+    updateError.value = 'Error al actualizar el cuestionario'
+  } finally {
+    isUpdating.value = false
+  }
+}
+
+// Añadir estas nuevas funciones en la sección de script
+const startQuestionEdit = (question) => {
+  // Si hay otra pregunta en edición, cancelar su edición
+  const questions = getQuestionnaireQuestions(question.questionnaire_id)
+  questions.forEach(q => {
+    if (q.isEditing && q.id !== question.id) {
+      cancelQuestionEdit(q)
+    }
+  })
+  
+  // Iniciar edición de la pregunta actual
+  question.isEditing = true
+  question.editText = question.text
+}
+
+const cancelQuestionEdit = (question) => {
+  question.isEditing = false
+  question.editText = question.text
+}
+
+const saveQuestionEdit = async (question) => {
+  if (!question.editText?.trim()) {
+    return
+  }
+
+  try {
+    const formData = new FormData()
+    formData.append('question_id', question.id)
+    formData.append('questionnaire_id', question.questionnaire_id)
+    formData.append('text', question.editText.trim())
+
+    const response = await $api('h1I2j3-K4l5M6-N7o8P9-Q0r1S2-T3u4V5/siau/update/question', {
+      method: 'POST',
+      body: formData
+    })
+
+    if (response && (
+      response.status === 200 || 
+      response.code === 200 || 
+      response.message === 200 ||
+      response.message === "success" ||
+      response.success === true ||
+      (typeof response === 'object' && !response.error)
+    )) {
+      // Actualizar el texto de la pregunta
+      question.text = question.editText.trim()
+      question.isEditing = false
+      
+      // Recargar los datos
+      await fetchQuestions()
+      await fetchAllQuestions()
+      
+      showSuccess('Pregunta actualizada correctamente')
+    } else {
+      console.error('Error al actualizar la pregunta:', response)
+      question.editText = question.text // Revertir cambios
+    }
+  } catch (error) {
+    console.error('Error al actualizar la pregunta:', error)
+    question.editText = question.text // Revertir cambios
+  } finally {
+    question.isEditing = false
+  }
+}
 </script>
 
 <style lang="scss" scoped>
@@ -1216,5 +1480,38 @@ const onQuestionDeleted = async () => {
     border-color: rgb(var(--v-theme-primary)) !important;
     background-color: rgba(var(--v-theme-primary), 0.05);
   }
+}
+
+.question-edit-field {
+  :deep(.v-field__outline__start) {
+    border-radius: 6px 0 0 6px;
+  }
+  
+  :deep(.v-field__outline__end) {
+    border-radius: 0 6px 6px 0;
+  }
+  
+  :deep(.v-field__outline) {
+    --v-field-border-width: 1.5px;
+  }
+  
+  :deep(.v-field) {
+    border-radius: 6px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+  
+  :deep(.v-field__input) {
+    min-height: 36px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    font-size: 0.875rem;
+  }
+}
+
+.action-row {
+  margin-left: 16px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 </style>
