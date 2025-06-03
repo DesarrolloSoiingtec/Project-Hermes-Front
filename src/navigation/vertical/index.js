@@ -12,12 +12,6 @@ export default [
   //   permission: 'all', // Necesita este permiso para acceder
   // },
   {
-    title: 'SQL',
-    to: { name: 'sql' },
-    icon: { icon: 'ri-terminal-box-line' },
-    permission: 'all', // Necesita este permiso para acceder
-  },
-  {
     title: 'configuracion',
     icon: { icon: 'ri-settings-3-fill' },
     children: [ // 🔹 El padre "configuración en este caso, solo se mostrará si alguno de sus hijos esta activo para el usuario"
@@ -26,6 +20,12 @@ export default [
         to: { name: 'rolesPermisos' },
         icon: { icon: 'ri-circle-fill' },
         permission: 'view_role', // Necesita este permiso para acceder
+      },
+      {
+        title: 'SQL',
+        to: { name: 'sql' },
+        icon: { icon: 'ri-terminal-box-line' },
+        permission: 'all', // Necesita este permiso para acceder
       },
       {
         title: 'Usuarios',
