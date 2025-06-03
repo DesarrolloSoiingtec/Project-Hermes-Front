@@ -800,14 +800,24 @@ const avatarText = (name) => {
 const getFullVideoUrl = (videoPath) => {
   if (!videoPath) return null
   
-  // Si la ruta ya comienza con http, devolverla tal cual
-  if (videoPath.startsWith('http')) return videoPath
+  // Si la ruta ya comienza con http, asegurarnos de que use https
+  if (videoPath.startsWith('http')) {
+    return videoPath.replace('http://', 'https://')
+  }
   
-  // URL base fija
+  // URL base fija con https
   const storageUrl = 'https://frontend-medyser.space/storage/'
   
-  // Retornar la URL completa
-  return storageUrl + videoPath
+  // Limpiar la ruta de cualquier slash inicial
+  const cleanPath = videoPath.startsWith('/') ? videoPath.substring(1) : videoPath
+  
+  // Construir y retornar la URL completa
+  const fullUrl = storageUrl + cleanPath
+  
+  // Log para depuración
+  console.log('URL construida:', fullUrl)
+  
+  return fullUrl
 }
 
 const closeDialog = () => {
