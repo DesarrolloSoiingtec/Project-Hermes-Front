@@ -9,7 +9,7 @@ export const PERMISOS = [
     //   }],
     // },
     {
-      name: 'perfil',
+      name: 'Perfil',
       permisos: [{
         name: 'Listar',
         permiso: 'view_profile',
@@ -58,7 +58,7 @@ export const PERMISOS = [
       ]
     },
     {
-      name: 'compañia',
+      name: 'Compañia',
       permisos: [
         {
             name: 'Listar',
@@ -75,7 +75,7 @@ export const PERMISOS = [
       ]
     },
     {
-      name: 'sucursales',
+      name: 'Sucursales',
       permisos: [
         {
             name: 'Listar',
@@ -92,49 +92,7 @@ export const PERMISOS = [
       ]
     },
     {
-      name: 'siau - parametros',
-      permisos: [
-        {
-            name: 'Listar',
-            permiso: 'view_siau_parameter'
-        },
-        {
-            name: 'Registrar',
-            permiso: 'create_siau_parameter'
-        },
-        {
-            name: 'Editar',
-            permiso: 'edit_siau_parameter'
-        },
-        {
-            name: 'Eliminar',
-            permiso: 'delete_siau_parameter'
-        }
-      ]
-    },
-    {
-      name: 'siau - reportes',
-      permisos: [
-        {
-            name: 'Listar',
-            permiso: 'view_siau_report'
-        },
-        {
-            name: 'Registrar',
-            permiso: 'create_siau_report'
-        },
-        {
-            name: 'Editar',
-            permiso: 'edit_siau_report'
-        },
-        {
-            name: 'Eliminar',
-            permiso: 'delete_siau_report'
-        }
-      ]
-    },
-    {
-      name: 'specialty',
+      name: 'Especialidades',
       permisos: [
         {
             name: 'Listar',
@@ -155,7 +113,7 @@ export const PERMISOS = [
       ]
     },
     {
-      name: 'services',
+      name: 'Servicios',
       permisos: [
         {
             name: 'Listar',
@@ -176,7 +134,7 @@ export const PERMISOS = [
       ]
     },
     {
-      name: 'service_concepts',
+      name: 'Concepto de Servicio',
       permisos: [
         {
             name: 'Listar',
@@ -197,7 +155,7 @@ export const PERMISOS = [
       ]
     },
     {
-      name: 'contratos',
+      name: 'APB y Convenios',
       permisos: [
         {
           name: 'Listar APB',
@@ -230,7 +188,7 @@ export const PERMISOS = [
       ]
     },
     {
-      name: 'siau - sancionados',
+      name: 'Siau - sancionados',
       permisos: [
         {
             name: 'Listar',
@@ -255,7 +213,7 @@ export const PERMISOS = [
       ]
     },
     {
-      name: 'siau - parametros',
+      name: 'Siau - parametros',
       permisos: [
         {
             name: 'Crear capacitación',
@@ -264,7 +222,7 @@ export const PERMISOS = [
       ]
     },
     {
-      name: 'siau - reportes',
+      name: 'Siau - reportes',
       permisos: [
         {
             name: 'Listar',
