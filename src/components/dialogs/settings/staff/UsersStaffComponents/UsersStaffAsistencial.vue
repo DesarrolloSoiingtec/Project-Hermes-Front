@@ -148,8 +148,16 @@
       <VRow>
         <!-- Datos adicionales -->
         <VCol cols="12" md="4">
-          <AppDateTimePicker v-model="form.birthday" label="Fecha de Nacimiento" placeholder="Seleccionar fecha"
-            prepend-inner-icon="ri-calendar-line" density="comfortable" hide-details="auto" class="mb-4" />
+          <VTextField
+            v-model="form.birthday"
+            type="date"
+            label="Fecha de Nacimiento"
+            placeholder="YYYY-MM-DD"
+            prepend-inner-icon="ri-calendar-line"
+            density="comfortable"
+            variant="outlined"
+            class="mb-4"
+          />
         </VCol>
         <VCol cols="12" md="4">
           <VSelect v-model="form.gender" :items="genderOptions" label="Género" item-title="title" item-value="value"

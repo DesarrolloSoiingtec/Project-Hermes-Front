@@ -690,7 +690,7 @@ const getFullVideoUrl = (videoPath) => {
   if (!videoPath) return null
   
   // Usar la URL específica proporcionada
-  const storageUrl = 'http://webhookapi.ngrok.app/storage/'
+  const storageUrl = 'http://frontend-medyser.space/storage/'
   
   // Si la ruta ya comienza con http, devolverla tal cual
   if (videoPath.startsWith('http')) return videoPath

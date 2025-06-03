@@ -65,11 +65,16 @@
                         </VCol>
                         
                         <VCol cols="6">
-                            <AppDateTimePicker
+                            <VTextField
                                 v-model="formData.fecha_inicio"
+                                type="date"
                                 label="Fecha Inicio"
-                                placeholder="Seleccionar fecha"
+                                placeholder="YYYY-MM-DD"
+                                prepend-inner-icon="ri-calendar-line"
+                                density="comfortable"
+                                variant="outlined"
                                 :rules="[v => !!v || 'La fecha de inicio es requerida']"
+                                required
                                 @mousedown.stop
                                 @keydown.stop
                                 @focus.stop
@@ -77,14 +82,22 @@
                         </VCol>
                         
                         <VCol cols="6">
-                            <AppDateTimePicker
+                            <VTextField
                                 v-model="formData.fecha_fin"
+                                type="date"
                                 label="Fecha Fin"
-                                placeholder="Seleccionar fecha"
+                                placeholder="YYYY-MM-DD"
+                                prepend-inner-icon="ri-calendar-line"
+                                density="comfortable"
+                                variant="outlined"
                                 :rules="[
-                                    v => !!v || 'La fecha de fin es requerida',
-                                    v => !v || !formData.fecha_inicio || new Date(v) >= new Date(formData.fecha_inicio) || 'La fecha de fin debe ser posterior o igual a la fecha de inicio'
+                                v => !!v || 'La fecha de fin es requerida',
+                                v => {
+                                    if (!v || !formData.fecha_inicio) return true
+                                    return new Date(v) >= new Date(formData.fecha_inicio) || 'La fecha de fin debe ser posterior o igual a la fecha de inicio'
+                                }
                                 ]"
+                                required
                                 @mousedown.stop
                                 @keydown.stop
                                 @focus.stop

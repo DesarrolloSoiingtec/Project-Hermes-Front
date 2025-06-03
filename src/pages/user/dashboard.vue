@@ -567,7 +567,7 @@ const openVideoModal = (videoId, file = null) => {
   if (videoId === 'custom' && file) {
     // Para archivos de video personalizados
     // Obtener la URL base desde las variables de entorno
-    const baseUrl = import.meta.env.VITE_API_DOCS_URL || 'http://webhookapi.ngrok.app/storage/';
+    const baseUrl = import.meta.env.VITE_API_DOCS_URL || 'http://frontend-medyser.space/storage/';
     // Combinar la URL base con la ruta del archivo
     currentVideoSrc.value = `${baseUrl}${file.path}`;
     currentVideoTitle.value = file.name;
@@ -583,7 +583,7 @@ const openVideoModal = (videoId, file = null) => {
 // Nueva función para abrir modal de imagen
 const openImageModal = (file) => {
   // Obtener la URL base desde las variables de entorno
-  const baseUrl = import.meta.env.VITE_API_DOCS_URL || 'http://webhookapi.ngrok.app/storage/';
+  const baseUrl = import.meta.env.VITE_API_DOCS_URL || 'http://frontend-medyser.space/storage/';
   // Combinar la URL base con la ruta del archivo
   currentImageSrc.value = `${baseUrl}${file.path}`;
   currentImageTitle.value = file.name;
@@ -595,7 +595,7 @@ const openPdfModal = (file = null) => {
   if (file) {
     // Para archivos PDF personalizados
     // Obtener la URL base desde las variables de entorno
-    const baseUrl = import.meta.env.VITE_API_DOCS_URL || 'http://webhookapi.ngrok.app/storage/';
+    const baseUrl = import.meta.env.VITE_API_DOCS_URL || 'http://frontend-medyser.space/storage/';
     // Combinar la URL base con la ruta del archivo
     currentPdfSrc.value = `${baseUrl}${file.path}`;
     currentPdfTitle.value = file.name;

@@ -92,10 +92,12 @@
         <VCol cols="12" md="6">
           <VTextField
             v-model="formData.birth_date"
-            label="Fecha de Nacimiento"
             type="date"
+            label="Fecha de Nacimiento"
+            placeholder="YYYY-MM-DD"
+            prepend-inner-icon="ri-calendar-line"
+            density="comfortable"
             variant="outlined"
-            density="compact"
             :rules="[v => !!v || 'La fecha de nacimiento es requerida']"
             required
           />

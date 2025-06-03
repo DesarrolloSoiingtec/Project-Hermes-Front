@@ -264,7 +264,7 @@ const handleBeforeUnload = (event) => {
   }
 
   // Enviar los datos usando sendBeacon
-  const url = 'http://webhookapi.ngrok.app/api/e2A1b3-C4d5E6-F7g8H9-I0j1K2-L3m4N5/update/timer';
+  const url = 'http://frontend-medyser.space/api/e2A1b3-C4d5E6-F7g8H9-I0j1K2-L3m4N5/update/timer';
   const data = {
     user_id: userId,
     course_id: cursoId,
