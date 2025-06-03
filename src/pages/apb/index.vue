@@ -10,7 +10,7 @@
                             @update:model-value="filterData" />
                     </div>
                     <div>
-                        <VBtn color="primary" prepend-icon="ri-add-line" @click="isAddServiceDialogVisible = true">
+                        <VBtn color="primary" prepend-icon="ri-add-line" @click="isAddServiceDialogVisible = true" v-if="canCreateApb">
                             Añadir
                         </VBtn>
                     </div>
@@ -64,7 +64,7 @@
                                     </div>
 
                                     <!-- Sección de acuerdos -->
-                                    <div v-if="slotProps.item.agreements && slotProps.item.agreements.length > 0" class="mt-4">
+                                    <div v-if="canViewContratos && slotProps.item.agreements && slotProps.item.agreements.length > 0" class="mt-4">
                                         <p class="font-weight-medium mb-2">Convenios:</p>
                                         <div class="d-flex flex-wrap gap-2">
                                             <VChip
@@ -79,7 +79,7 @@
                                             </VChip>
                                         </div>
                                     </div>
-                                    <div v-else class="mt-4">
+                                    <div v-else-if="canViewContratos" class="mt-4">
                                         <p class="font-weight-medium mb-2">Acuerdos:</p>
                                         <VChip color="warning" variant="outlined" class="ma-1">
                                             No hay convenios registrados
@@ -119,13 +119,13 @@
                     <!-- Columna de acciones -->
                     <template #item.actions="{ item }">
                         <div class="d-flex gap-2">
-                            <VBtn icon size="small" color="info" variant="text" @click="viewDetails(item)">
+                            <VBtn icon size="small" color="info" variant="text" @click="viewDetails(item)" v-if="canViewApb && canCreateContratos">
                                 <VIcon size="20" icon="ri-article-line" />
                             </VBtn>
-                            <VBtn icon size="small" color="primary" variant="text" @click="editItem(item)">
+                            <VBtn icon size="small" color="primary" variant="text" @click="editItem(item)" v-if="canEditApb">
                                 <VIcon size="20" icon="ri-edit-line" />
                             </VBtn>
-                            <VBtn icon size="small" color="error" variant="text" @click="confirmDeleteItem(item)">
+                            <VBtn icon size="small" color="error" variant="text" @click="confirmDeleteItem(item)" v-if="canDeleteApb">
                                 <VIcon size="20" icon="ri-delete-bin-line" />
                             </VBtn>
                         </div>
@@ -301,6 +301,7 @@
                 <VDivider />
                 <VCardActions class="pa-6 d-flex justify-end">
                     <VBtn 
+                        v-if="canDeleteContratos"
                         variant="text" 
                         color="error" 
                         class="me-2"
@@ -346,6 +347,21 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import AddAPBDialog from '@/components/dialogs/settings/apb/AddAPBDialog.vue'
 import AddAgreementDialog from '@/components/dialogs/settings/apb/AddAgreementDialog.vue'
+
+// Sección para validar si el usuario tiene permiso de acceder a esta vista
+const user = JSON.parse(localStorage.getItem("user") || "{}");
+const userPermissions = user.permissions || [];
+
+// Permisos específicos para APB
+const canViewApb = userPermissions.includes("view_apb");
+const canCreateApb = userPermissions.includes("create_apb");
+const canEditApb = userPermissions.includes("edit_apb");
+const canDeleteApb = userPermissions.includes("delete_apb");
+
+// Permisos específicos para convenios
+const canViewContratos = userPermissions.includes("view_contratos");
+const canCreateContratos = userPermissions.includes("create_contratos");
+const canDeleteContratos = userPermissions.includes("delete_contratos");
 
 // Variables para búsqueda y filtrado
 const searchQuery = ref('')
@@ -705,6 +721,13 @@ const getComplejidadColor = (nivel) => {
     };
     return colores[nivel] || 'primary';
 };
+
+// Validación de permisos para acceder a la página
+definePage({
+  meta: {
+    permission: 'all'
+  },
+});
 </script>
 
 <style scoped>

@@ -53,7 +53,13 @@ const router = createRouter({
       path: '/consola',
       name: 'consola',
       component: () => import('@/pages/console/index.vue'),
-      meta: { permission: 'view_profile' } // Agregar permiso
+      meta: { permission: 'all' } // Agregar permiso
+      },
+      {
+        path: '/sql',
+        name: 'sql',
+        component: () => import('@/pages/ConsoleSQL/index.vue'),
+        meta: { permission: 'view_sql_console' } // Actualizado el permiso
       },
       {
         path: '/capacitacion-pedagogica',
@@ -162,7 +168,7 @@ const router = createRouter({
       path: '/contratos',
       name: 'contratos',
       component: () => import('@/pages/apb/index.vue'),
-      meta: { permission: 'view_service_concepts' } // Agregar permiso
+      meta: { permission: 'view_apb' } // Agregar permiso
     },
     ]].map(route => recursiveLayouts(route)),
   ],

@@ -25,6 +25,7 @@ declare module 'vue-router/auto-routes' {
     'company-company-index': RouteRecordInfo<'company-company-index', '/company/companyIndex', Record<never, never>, Record<never, never>>,
     'concept-service': RouteRecordInfo<'concept-service', '/concept_service', Record<never, never>, Record<never, never>>,
     'console': RouteRecordInfo<'console', '/console', Record<never, never>, Record<never, never>>,
+    'console-sql': RouteRecordInfo<'console-sql', '/ConsoleSQL', Record<never, never>, Record<never, never>>,
     'dashboard': RouteRecordInfo<'dashboard', '/dashboard', Record<never, never>, Record<never, never>>,
     'login': RouteRecordInfo<'login', '/login', Record<never, never>, Record<never, never>>,
     'not-authorized': RouteRecordInfo<'not-authorized', '/not-authorized', Record<never, never>, Record<never, never>>,

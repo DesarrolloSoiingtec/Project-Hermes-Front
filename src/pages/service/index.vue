@@ -17,7 +17,7 @@
             </div>
   
             <div>
-              <VBtn color="primary" prepend-icon="ri-add-line"
+              <VBtn v-if="canCreateServices" color="primary" prepend-icon="ri-add-line"
                 @click="isAddServiceDialogVisible = true">
                 Añadir
               </VBtn>
@@ -73,6 +73,7 @@
             <template #item.actions="{ item }">
               <div class="d-flex gap-2">
                 <VBtn
+                  v-if="canEditServices"
                   size="small"
                   color="primary"
                   icon
@@ -80,9 +81,10 @@
                   title="Editar"
                   @click="openEditDialog(item)"
                 >
-                  <VIcon icon="ri-edit-line" />
+                  <VIcon size="20" icon="ri-edit-line" />
                 </VBtn>
                 <VBtn
+                  v-if="canDeleteServices"
                   size="small"
                   color="error"
                   icon
@@ -90,9 +92,8 @@
                   title="Eliminar"
                   @click="openDeleteDialog(item)"
                 >
-                  <VIcon icon="ri-delete-bin-line" />
+                  <VIcon size="20" icon="ri-delete-bin-line" />
                 </VBtn>
-                
               </div>
             </template>
           </VDataTable>
@@ -344,7 +345,10 @@
   const userPermissions = user.permissions || [];
   
   // Permisos específicos para servicios
-  const canCreateService = userPermissions.includes("create_services");
+  const canViewServices = userPermissions.includes("view_services");
+  const canCreateServices = userPermissions.includes("create_services");
+  const canEditServices = userPermissions.includes("edit_services");
+  const canDeleteServices = userPermissions.includes("delete_services");
   
   // Referencias para la funcionalidad
   const services = ref([]);

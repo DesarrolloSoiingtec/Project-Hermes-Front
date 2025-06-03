@@ -17,7 +17,7 @@
           </div>
 
           <div>
-            <VBtn color="primary" prepend-icon="ri-add-line"
+            <VBtn v-if="canCreateSpecialty" color="primary" prepend-icon="ri-add-line"
               @click="isAddSpecialtyDialogVisible = true">
               Añadir
             </VBtn>
@@ -57,6 +57,7 @@
           <template #item.actions="{ item }">
             <div class="d-flex gap-2">
               <VBtn
+                v-if="canEditSpecialty"
                 size="small"
                 color="primary"
                 icon
@@ -64,9 +65,10 @@
                 title="Editar"
                 @click="openEditDialog(item)"
               >
-                <VIcon icon="ri-edit-line" />
+                <VIcon size="20" icon="ri-edit-line" />
               </VBtn>
               <VBtn
+                v-if="canDeleteSpecialty"
                 size="small"
                 color="error"
                 icon
@@ -74,9 +76,8 @@
                 title="Eliminar"
                 @click="openDeleteDialog(item)"
               >
-                <VIcon icon="ri-delete-bin-line" />
+                <VIcon size="20" icon="ri-delete-bin-line" />
               </VBtn>
-              
             </div>
           </template>
         </VDataTable>
@@ -216,7 +217,10 @@ const user = JSON.parse(localStorage.getItem("user") || "{}");
 const userPermissions = user.permissions || [];
 
 // Permisos específicos para especialidades
+const canViewSpecialty = userPermissions.includes("view_specialty");
 const canCreateSpecialty = userPermissions.includes("create_specialty");
+const canEditSpecialty = userPermissions.includes("edit_specialty");
+const canDeleteSpecialty = userPermissions.includes("delete_specialty");
 
 // Referencias para la funcionalidad
 const specialties = ref([]);

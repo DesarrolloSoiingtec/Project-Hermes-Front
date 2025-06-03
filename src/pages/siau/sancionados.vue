@@ -241,10 +241,24 @@
           <!-- Add action buttons -->
           <template #item.actions="{ item }">
             <div class="d-flex gap-2">
-              <VBtn size="small" icon variant="text" color="error" @click.stop="handleDelete(item)">
+              <VBtn 
+                v-if="canDeleteSanctioned"
+                size="small" 
+                icon 
+                variant="text" 
+                color="error" 
+                @click.stop="handleDelete(item)"
+              >
                 <VIcon size="20" icon="ri-delete-bin-line" />
               </VBtn>
-              <VBtn size="small" icon variant="text" color="primary" @click.stop="handleSendMail(item)">
+              <VBtn 
+                v-if="canSendReminders"
+                size="small" 
+                icon 
+                variant="text" 
+                color="primary" 
+                @click.stop="handleSendMail(item)"
+              >
                 <VIcon size="20" icon="ri-mail-send-line" />
               </VBtn>
             </div>
@@ -354,7 +368,12 @@ const statusVariants = {
 // Check user permissions
 const user = JSON.parse(localStorage.getItem("user") || "{}");
 const userPermissions = user.permissions || [];
+
+// Permisos específicos para sancionados
+const canViewSanctioned = userPermissions.includes("view_sanctioned");
 const canCreateSanctioned = userPermissions.includes("create_sanctioned");
+const canDeleteSanctioned = userPermissions.includes("delete_sanctioned");
+const canSendReminders = userPermissions.includes("send_reminders");
 
 // Table state
 const tableItems = ref([]);

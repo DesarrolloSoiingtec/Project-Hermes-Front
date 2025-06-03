@@ -17,7 +17,7 @@
             </div>
   
             <div>
-              <VBtn color="primary" prepend-icon="ri-add-line"
+              <VBtn v-if="canCreateServiceConcepts" color="primary" prepend-icon="ri-add-line"
                 @click="isAddServiceDialogVisible = true">
                 Añadir
               </VBtn>
@@ -61,6 +61,7 @@
             <template #item.actions="{ item }">
               <div class="d-flex gap-2">
                 <VBtn
+                  v-if="canEditServiceConcepts"
                   size="small"
                   color="primary"
                   icon
@@ -68,9 +69,10 @@
                   title="Editar"
                   @click="openEditDialog(item)"
                 >
-                  <VIcon icon="ri-edit-line" />
+                  <VIcon size="20" icon="ri-edit-line" />
                 </VBtn>
                 <VBtn
+                  v-if="canDeleteServiceConcepts"
                   size="small"
                   color="error"
                   icon
@@ -78,9 +80,8 @@
                   title="Eliminar"
                   @click="openDeleteDialog(item)"
                 >
-                  <VIcon icon="ri-delete-bin-line" />
+                  <VIcon size="20" icon="ri-delete-bin-line" />
                 </VBtn>
-                
               </div>
             </template>
           </VDataTable>
@@ -189,8 +190,11 @@
   const user = JSON.parse(localStorage.getItem("user") || "{}");
   const userPermissions = user.permissions || [];
   
-  // Permisos específicos para servicios
-  const canCreateService = userPermissions.includes("create_services");
+  // Permisos específicos para conceptos de servicio
+  const canViewServiceConcepts = userPermissions.includes("view_service_concepts");
+  const canCreateServiceConcepts = userPermissions.includes("create_service_concepts");
+  const canEditServiceConcepts = userPermissions.includes("edit_service_concepts");
+  const canDeleteServiceConcepts = userPermissions.includes("delete_service_concepts");
   
   // Referencias para la funcionalidad
   const services = ref([]);
@@ -284,7 +288,7 @@
   // Validación de permisos para acceder a la página
   definePage({
     meta: {
-      permission: 'view_services'
+      permission: 'view_service_concepts'
     },
   });
   

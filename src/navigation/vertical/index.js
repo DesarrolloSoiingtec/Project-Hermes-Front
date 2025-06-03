@@ -9,7 +9,13 @@ export default [
     title: 'Consola',
     to: { name: 'consola' },
     icon: { icon: 'ri-terminal-box-fill' },
-    permission: 'view_console', // Necesita este permiso para acceder
+    permission: 'all', // Necesita este permiso para acceder
+  },
+  {
+    title: 'SQL',
+    to: { name: 'sql' },
+    icon: { icon: 'ri-terminal-box-line' },
+    permission: 'all', // Necesita este permiso para acceder
   },
   {
     title: 'configuracion',
@@ -61,7 +67,7 @@ export default [
         title: 'convenios',
         to: { name: 'contratos' },
         icon: { icon: 'ri-circle-fill' },
-        permission: 'view_contratos', // Necesita este permiso para acceder
+        permission: 'view_apb', // Necesita este permiso para acceder
       },
     ],
   },

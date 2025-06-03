@@ -1,13 +1,13 @@
 export const COOKIE_MAX_AGE_1_YEAR = 365 * 24 * 60 * 60
 
 export const PERMISOS = [
-    {
-      name: 'Dashboard',
-      permisos: [{
-        name: 'Listar',
-        permiso: 'all',
-      }],
-    },
+    // {
+    //   name: 'Dashboard',
+    //   permisos: [{
+    //     name: 'Listar',
+    //     permiso: 'all',
+    //   }],
+    // },
     {
       name: 'perfil',
       permisos: [{
@@ -221,20 +221,75 @@ export const PERMISOS = [
       name: 'contratos',
       permisos: [
         {
-            name: 'Listar',
+          name: 'Listar APB',
+          permiso: 'view_apb'
+        },
+        {
+            name: 'Registrar APB',
+            permiso: 'create_apb'
+        },
+        {
+            name: 'Editar APB',
+            permiso: 'edit_apb'
+        },
+        {
+            name: 'Eliminar APB',
+            permiso: 'delete_apb'
+        },
+        {
+            name: 'Listar Convenios',
             permiso: 'view_contratos'
         },
         {
-            name: 'Registrar',
+            name: 'Registrar Convenios',
             permiso: 'create_contratos'
         },
         {
+            name: 'Eliminar Convenios',
+            permiso: 'delete_contratos'
+        }
+      ]
+    },
+    {
+      name: 'siau - sancionados',
+      permisos: [
+        {
+            name: 'Listar',
+            permiso: 'view_sanctioned'
+        },
+        {
+            name: 'Registrar',
+            permiso: 'create_sanctioned'
+        },
+        {
             name: 'Editar',
-            permiso: 'edit_contratos'
+            permiso: 'edit_sanctioned'
         },
         {
             name: 'Eliminar',
-            permiso: 'delete_contratos'
+            permiso: 'delete_sanctioned'
+        },
+        {
+            name: 'Enviar recordatorios',
+            permiso: 'send_reminders'
+        }
+      ]
+    },
+    {
+      name: 'siau - parametros',
+      permisos: [
+        {
+            name: 'Crear capacitación',
+            permiso: 'view_siau_parameter'
+        }
+      ]
+    },
+    {
+      name: 'siau - reportes',
+      permisos: [
+        {
+            name: 'Listar',
+            permiso: 'view_siau_report'
         }
       ]
     },

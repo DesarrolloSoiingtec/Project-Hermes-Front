@@ -17,7 +17,7 @@
             </div>
   
             <div>
-              <VBtn color="primary" prepend-icon="ri-add-line"
+              <VBtn v-if="canCreateBranch" color="primary" prepend-icon="ri-add-line"
                 @click="isAddBranchDialogVisible = true">
                 Añadir
               </VBtn>
@@ -64,6 +64,7 @@
             <template #item.actions="{ item }">
               <div class="d-flex gap-2">
                 <VBtn
+                  v-if="canEditBranch"
                   size="small"
                   color="primary"
                   icon
@@ -71,29 +72,29 @@
                   title="Editar"
                   @click="openEditDialog(item)"
                 >
-                  <VIcon icon="ri-edit-line" />
+                  <VIcon size="20" icon="ri-edit-line" />
                 </VBtn>
                 <VBtn
+                  v-if="canEditBranch && item.is_active"
                   size="small"
                   color="error"
                   icon
                   variant="text"
                   title="Deshabilitar"
                   @click="disableBranch(item)"
-                  v-if="item.is_active"
                 >
-                  <VIcon icon="ri-delete-bin-6-line" />
+                  <VIcon size="20" icon="ri-delete-bin-6-line" />
                 </VBtn>
                 <VBtn
+                  v-if="canEditBranch && !item.is_active"
                   size="small"
                   color="success"
                   icon
                   variant="text"
                   title="Activar"
                   @click="enableBranch(item)"
-                  v-if="!item.is_active"
                 >
-                  <VIcon icon="ri-checkbox-circle-line" />
+                  <VIcon size="20" icon="ri-checkbox-circle-line" />
                 </VBtn>
               </div>
             </template>
@@ -380,7 +381,9 @@
   const userPermissions = user.permissions || [];
   
   // Permisos específicos para sucursales
+  const canViewBranch = userPermissions.includes("view_branch");
   const canCreateBranch = userPermissions.includes("create_branch");
+  const canEditBranch = userPermissions.includes("edit_branch");
   
   // Referencias para la funcionalidad
   const branches = ref([]);
