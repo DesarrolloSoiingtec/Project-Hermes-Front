@@ -800,16 +800,13 @@ const avatarText = (name) => {
 const getFullVideoUrl = (videoPath) => {
   if (!videoPath) return null
   
-  // Extraer la base URL del archivo .env
-  const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:2500/api'
-  
-  // Construir la URL completa
-  // Quitar '/api' del final si existe y agregar '/storage'
-  const storageUrl = baseUrl.replace(/\/api$/, '') + '/storage/'
-  
   // Si la ruta ya comienza con http, devolverla tal cual
   if (videoPath.startsWith('http')) return videoPath
   
+  // URL base fija
+  const storageUrl = 'https://frontend-medyser.space/storage/'
+  
+  // Retornar la URL completa
   return storageUrl + videoPath
 }
 
