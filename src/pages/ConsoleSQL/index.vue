@@ -1,5 +1,5 @@
 <template>
-    <div>
+    <div v-if="hasAllPermission">
       <VCard class="bg-transparent">
         <VCardTitle class="text-center text-h4 font-weight-bold pt-6 pb-2">Consola SQL</VCardTitle>
         <VCardSubtitle class="text-center text-subtitle-1 text-medium-emphasis mb-8">Ejecutar consultas SQL</VCardSubtitle>
@@ -146,6 +146,43 @@
               </VExpandTransition>
             </VCardText>
           </VCard>
+        </VCardText>
+      </VCard>
+
+      <!-- Modal de validación de contraseña -->
+      <VDialog v-model="showPasswordModal" persistent max-width="400">
+        <VCard>
+          <VCardTitle class="text-h6">Validación Requerida</VCardTitle>
+          <VCardText>
+            <p class="mb-4">Esta operación requiere validación de administrador.</p>
+            <VTextField
+              v-model="adminPassword"
+              label="Contraseña de administrador"
+              type="password"
+              :error-messages="passwordError"
+              @keyup.enter="validateAdminPassword"
+            ></VTextField>
+          </VCardText>
+          <VCardActions>
+            <VSpacer></VSpacer>
+            <VBtn color="error" variant="text" @click="cancelPasswordValidation">Cancelar</VBtn>
+            <VBtn 
+              color="primary" 
+              :loading="validatingPassword"
+              @click="validateAdminPassword"
+            >
+              Validar
+            </VBtn>
+          </VCardActions>
+        </VCard>
+      </VDialog>
+    </div>
+    <div v-else>
+      <VCard>
+        <VCardText class="text-center">
+          <VIcon icon="ri-shield-cross-line" size="48" color="error" class="mb-4" />
+          <h3 class="text-h5 mb-2">Acceso Restringido</h3>
+          <p class="text-body-1 text-medium-emphasis">No tienes permisos para acceder a esta sección.</p>
         </VCardText>
       </VCard>
     </div>
@@ -296,6 +333,18 @@
   
   // Variable para el timeout de validación
   let validationTimeout;
+  
+  // Añadir la verificación de permisos
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
+  const userPermissions = user.permissions || [];
+  const hasAllPermission = userPermissions.includes("all");
+
+  // Validación de permisos para acceder a la página
+  definePage({
+    meta: {
+      permission: 'all'
+    },
+  });
   
   // Función para manejar la entrada de texto
   const handleQueryInput = async (event) => {
@@ -658,7 +707,93 @@
     return result;
   };
   
-  // Función para ejecutar la consulta SQL
+  // Variables para el modal de contraseña
+  const showPasswordModal = ref(false);
+  const adminPassword = ref('');
+  const passwordError = ref('');
+  const validatingPassword = ref(false);
+  const pendingQuery = ref(null);
+
+  // Función para validar la contraseña del administrador
+  const validateAdminPassword = async () => {
+    validatingPassword.value = true;
+    passwordError.value = '';
+    
+    try {
+      const response = await $api(`/g1H2i3-J4k5L6-M7n8O9-P0q1R2-S3t4U5/validate/admin/password`, {
+        method: 'GET',
+        params: {
+          password: adminPassword.value,
+          user_id: user.id
+        }
+      });
+
+      if (response.success) {
+        // Si la validación es exitosa
+        showPasswordModal.value = false;
+        adminPassword.value = '';
+        // Ejecutar la consulta pendiente
+        if (pendingQuery.value) {
+          executeValidatedQuery(pendingQuery.value);
+        }
+      } else {
+        // Si la validación falla
+        passwordError.value = response.message || 'Error de validación';
+      }
+    } catch (error) {
+      console.error('Error al validar contraseña:', error);
+      // Manejar los diferentes códigos de error
+      if (error.response?.status === 404) {
+        passwordError.value = 'Usuario no encontrado';
+      } else if (error.response?.status === 401) {
+        passwordError.value = 'Contraseña incorrecta';
+      } else {
+        passwordError.value = error.response?.data?.message || 'Error al validar la contraseña';
+      }
+    } finally {
+      validatingPassword.value = false;
+    }
+  };
+
+  // Función para cancelar la validación
+  const cancelPasswordValidation = () => {
+    showPasswordModal.value = false;
+    adminPassword.value = '';
+    passwordError.value = '';
+    pendingQuery.value = null;
+    sqlLoading.value = false;
+  };
+
+  // Función para ejecutar la consulta ya validada
+  const executeValidatedQuery = async (query) => {
+    try {
+      const response = await $api('/g1H2i3-J4k5L6-M7n8O9-P0q1R2-S3t4U5/sql/request', {
+        method: 'GET',
+        params: {
+          query: query
+        }
+      });
+
+      sqlResults.value = response;
+      lastQueryStatus.value = 'success';
+    } catch (error) {
+      console.error('Error al ejecutar la consulta:', error);
+      const errorMessage = error.response?.data?.message || 'Error al ejecutar la consulta';
+      const analysis = analyzeSQLError(query, errorMessage);
+      
+      sqlResults.value = {
+        data: null,
+        error: errorMessage,
+        analysis: analysis
+      };
+      lastQueryStatus.value = 'error';
+    } finally {
+      sqlLoading.value = false;
+      pendingQuery.value = null;
+    }
+  };
+
+  // Modificar la función executeSqlQuery existente
   const executeSqlQuery = async () => {
     sqlLoading.value = true;
     
@@ -683,16 +818,15 @@
         return;
       }
 
-      // Si la sintaxis es válida, ejecutamos la consulta
-      const response = await $api('/g1H2i3-J4k5L6-M7n8O9-P0q1R2-S3t4U5/sql/request', {
-        method: 'GET',
-        params: {
-          query: sqlQuery.value
-        }
-      });
+      // Verificar si es una consulta UPDATE
+      if (sqlQuery.value.trim().toUpperCase().startsWith('UPDATE')) {
+        pendingQuery.value = sqlQuery.value;
+        showPasswordModal.value = true;
+        return;
+      }
 
-      sqlResults.value = response;
-      lastQueryStatus.value = 'success';
+      // Si no es UPDATE, ejecutar normalmente
+      await executeValidatedQuery(sqlQuery.value);
     } catch (error) {
       console.error('Error al ejecutar la consulta:', error);
       const errorMessage = error.response?.data?.message || 'Error al ejecutar la consulta';
@@ -705,7 +839,9 @@
       };
       lastQueryStatus.value = 'error';
     } finally {
-      sqlLoading.value = false;
+      if (!showPasswordModal.value) {
+        sqlLoading.value = false;
+      }
     }
   };
   </script>
