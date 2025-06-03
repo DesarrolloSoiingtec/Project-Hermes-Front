@@ -49,17 +49,17 @@ const router = createRouter({
         component: () => import('@/pages/perfil/index.vue'),
         meta: { permission: 'view_profile' } // Agregar permiso
     },
-    {
-      path: '/consola',
-      name: 'consola',
-      component: () => import('@/pages/console/index.vue'),
-      meta: { permission: 'all' } // Agregar permiso
-      },
+    // {
+    //   path: '/consola',
+    //   name: 'consola',
+    //   component: () => import('@/pages/console/index.vue'),
+    //   meta: { permission: 'all' } // Agregar permiso
+    //   },
       {
         path: '/sql',
         name: 'sql',
         component: () => import('@/pages/ConsoleSQL/index.vue'),
-        meta: { permission: 'view_sql_console' } // Actualizado el permiso
+        meta: { permission: 'all' } // Actualizado el permiso
       },
       {
         path: '/capacitacion-pedagogica',
