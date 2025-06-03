@@ -5,12 +5,12 @@ export default [
     icon: { icon: 'ri-home-2-line' },
     permission: 'all', // Siempre será visible para cualquier usuario
   },
-  {
-    title: 'Consola',
-    to: { name: 'consola' },
-    icon: { icon: 'ri-terminal-box-fill' },
-    permission: 'all', // Necesita este permiso para acceder
-  },
+  // {
+  //   title: 'Consola',
+  //   to: { name: 'consola' },
+  //   icon: { icon: 'ri-terminal-box-fill' },
+  //   permission: 'all', // Necesita este permiso para acceder
+  // },
   {
     title: 'SQL',
     to: { name: 'sql' },

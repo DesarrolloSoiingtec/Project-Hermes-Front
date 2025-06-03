@@ -92,27 +92,6 @@ export const PERMISOS = [
       ]
     },
     {
-      name: 'siau - sancionados',
-      permisos: [
-        {
-            name: 'Listar',
-            permiso: 'view_sanctioned'
-        },
-        {
-            name: 'Registrar',
-            permiso: 'create_sanctioned'
-        },
-        {
-            name: 'Editar',
-            permiso: 'edit_sanctioned'
-        },
-        {
-            name: 'Eliminar',
-            permiso: 'delete_sanctioned'
-        }
-      ]
-    },
-    {
       name: 'siau - parametros',
       permisos: [
         {
