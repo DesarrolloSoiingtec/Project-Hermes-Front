@@ -1,5 +1,44 @@
 <template>
   <div>
+    <!-- Selector de rango de fechas -->
+    <VCard class="mb-6">
+      <VCardText>
+        <div class="d-flex align-center flex-wrap gap-4">
+          <VTextField
+            v-model="fechaInicio"
+            label="Fecha de inicio"
+            type="date"
+            class="flex-grow-1"
+            hide-details
+            density="comfortable"
+            @update:model-value="validarRangoFechas"
+          ></VTextField>
+          
+          <VTextField
+            v-model="fechaFin"
+            label="Fecha final"
+            type="date"
+            class="flex-grow-1"
+            hide-details
+            density="comfortable"
+            @update:model-value="validarRangoFechas"
+          ></VTextField>
+
+          <VBtn
+            color="primary"
+            :disabled="!fechasValidas"
+            @click="aplicarRangoFechas"
+            :loading="cargandoDatos"
+          >
+            Aplicar Fechas
+          </VBtn>
+        </div>
+        <div v-if="errorFechas" class="text-error mt-2 text-caption">
+          {{ errorFechas }}
+        </div>
+      </VCardText>
+    </VCard>
+
     <!-- Primera gráfica (área) ocupa todo el ancho -->
     <VCard title="Índice de ejecución de capacitaciones" class="mb-6">
       <VCardText>
@@ -32,7 +71,6 @@
       <VCol cols="12" md="6">
         <VCard title="Capacitados por APB" class="h-100">
           <VCardText class="pt-2">
-        
             <VueApexCharts
               type="bar"
               height="350"
@@ -43,11 +81,76 @@
         </VCard>
       </VCol>
     </VRow>
+
+    <!-- Modal para mostrar detalles del APB -->
+    <VDialog
+      v-model="isModalVisible"
+      width="700"
+      persistent
+    >
+      <VCard>
+        <VCardTitle class="text-h5 pa-4 d-flex justify-space-between align-center">
+          <div class="d-flex align-center">
+            <VIcon
+              color="primary"
+              class="me-2"
+              size="24"
+            >
+              ri-arrow-right-circle-line
+            </VIcon>
+            <span>{{ selectedAPB?.nombre }}: {{ selectedAPB?.valor }} capacitados</span>
+          </div>
+          <VBtn
+            icon
+            variant="text"
+            @click="isModalVisible = false"
+          >
+            <VIcon>ri-close-line</VIcon>
+          </VBtn>
+        </VCardTitle>
+
+        <VDivider />
+
+        <VCardText class="pa-4">
+          <VRow v-if="selectedAPB">
+            <!-- Gráfico de convenios -->
+            <VCol cols="12">
+              <div class="text-h6 mb-4">Distribución por Convenios</div>
+              <VCard
+                elevation="0"
+                border
+              >
+                <VCardText>
+                  <VueApexCharts
+                    :options="conveniosChartConfig"
+                    :series="conveniosSeries"
+                    height="250"
+                  />
+                </VCardText>
+              </VCard>
+            </VCol>
+          </VRow>
+        </VCardText>
+
+        <VDivider />
+
+        <VCardActions class="pa-4">
+          <VSpacer />
+          <VBtn
+            color="primary"
+            variant="elevated"
+            @click="isModalVisible = false"
+          >
+            Cerrar
+          </VBtn>
+        </VCardActions>
+      </VCard>
+    </VDialog>
   </div>
 </template>
-  
+
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, onMounted, nextTick } from 'vue';
 import { useTheme } from 'vuetify';
 import { getAreaChartSplineConfig, getDonutChartConfig, getBarChartConfig } from '@core/libs/apex-chart/apexCharConfig';
 import VueApexCharts from 'vue3-apexcharts';
@@ -59,260 +162,922 @@ definePage({
   }
 });
 
-const vuetifyTheme = useTheme();
-const chartConfig = computed(() => {
-  const config = getAreaChartSplineConfig(vuetifyTheme.current.value);
-  return {
-    ...config,
-    colors: ['#4CAF50', '#FFC107', '#2196F3'], // Verde (habilitados), Amarillo (en progreso), Azul (completados)
-    xaxis: {
-      ...config.xaxis,
-      categories: [
-        '7/12', '8/12', '9/12', '10/12', '11/12', '12/12', '13/12', 
-        '14/12', '15/12', '16/12', '17/12', '18/12', '19/12'
-      ],
-    },
-    tooltip: {
-      ...config.tooltip,
-      y: {
-        formatter: function(val) {
-          return `${val} usuarios`;
-        }
-      }
-    },
-    legend: {
-      ...config.legend,
-      position: 'top',
-    }
-  };
-});
+// Variables para el selector de fechas
+const fechaInicio = ref('');
+const fechaFin = ref('');
+const errorFechas = ref('');
+const fechasValidas = ref(false);
+const cargandoDatos = ref(false);
 
-const series = [
-  {
-    name: 'Habilitados',
-    data: [
-      100,
-      120,
-      90,
-      170,
-      130,
-      160,
-      140,
-      240,
-      220,
-      180,
-      270,
-      280,
-      375,
-    ],
-  },
-  {
-    name: 'En progreso',
-    data: [
-      60,
-      80,
-      70,
-      110,
-      80,
-      100,
-      90,
-      180,
-      160,
-      140,
-      200,
-      220,
-      275,
-    ],
-  },
-  {
-    name: 'Completados',
-    data: [
-      20,
-      40,
-      30,
-      70,
-      40,
-      60,
-      50,
-      140,
-      120,
-      100,
-      140,
-      180,
-      220,
-    ],
-  },
+// Paleta de colores definida
+const PALETA_COLORES = [
+  '#D82626', // Rojo
+  '#D85126', // Naranja rojizo
+  '#D87B26', // Naranja
+  '#D8A626', // Amarillo anaranjado
+  '#B5D826', // Lima
+  '#5FD826', // Verde lima
+  '#34D826', // Verde
+  '#26D842', // Verde esmeralda
+  '#26D86D', // Verde agua
+  '#26D898', // Turquesa claro
+  '#26D8C3', // Turquesa
+  '#26C3D8', // Celeste
+  '#2698D8', // Azul claro
+  '#266DD8', // Azul
+  '#2642D8', // Azul rey
+  '#5F26D8', // Violeta
+  '#8A26D8', // Púrpura
+  '#B526D8', // Magenta
+  '#D826D1', // Rosa fuerte
+  '#D8267B', // Rosa
+  '#D82651'  // Rosa rojizo
 ];
 
-// Configuración para el gráfico de dona con colores profesionales
-const expenseRationChartConfig = computed(() => {
-  const config = getDonutChartConfig(vuetifyTheme.current.value);
-  return {
-    ...config,
-    colors: ['#4CAF50', '#2196F3', '#FFC107', '#9C27B0'],
-    plotOptions: {
-      pie: {
-        donut: {
-          labels: {
-            show: true,
-            name: {
+// Función simplificada para obtener colores de la paleta
+const obtenerColoresDePaleta = (cantidad) => {
+  const colores = [];
+  
+  // Llenar el array con los colores necesarios
+  for (let i = 0; i < cantidad; i++) {
+    // Usar el operador módulo para repetir los colores si se necesitan más
+    colores.push(PALETA_COLORES[i % PALETA_COLORES.length]);
+  }
+  
+  return colores;
+};
+
+// Función para formatear fecha a YYYY-MM-DD
+const formatearFecha = (fecha) => {
+  // Ajustamos la fecha para manejar la zona horaria
+  const d = new Date(fecha);
+  d.setMinutes(d.getMinutes() + d.getTimezoneOffset());
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+// Función para establecer fechas por defecto
+const establecerFechasIniciales = () => {
+  const hoy = new Date();
+  const hace7Dias = new Date(hoy);
+  hace7Dias.setDate(hoy.getDate() - 7);
+  
+  fechaInicio.value = formatearFecha(hace7Dias);
+  fechaFin.value = formatearFecha(hoy);
+  fechasValidas.value = true;
+};
+
+// Función para cargar datos iniciales
+const cargarDatosIniciales = async () => {
+  cargandoDatos.value = true;
+  try {
+    // Cargar datos para el gráfico de área
+    const responseArea = await $api('bd2159e5-244e-466e-8a20-a1b1c941eecf/siau/get/grap/info', {
+      method: 'GET',
+      params: {
+        fecha_inicio: fechaInicio.value,
+        fecha_fin: fechaFin.value
+      }
+    });
+    actualizarDatosGraficos(responseArea);
+
+    // Cargar datos para el gráfico de motivos
+    const responseMotivos = await $api('bd2159e5-244e-466e-8a20-a1b1c941eecf/siau/get/reasons/grap/info', {
+      method: 'GET',
+      params: {
+        fecha_inicio: fechaInicio.value,
+        fecha_fin: fechaFin.value
+      }
+    });
+    actualizarDatosMotivos(responseMotivos);
+
+    // Cargar datos para el gráfico de APB
+    const responseAPB = await $api('bd2159e5-244e-466e-8a20-a1b1c941eecf/siau/get/apb/agreement/grap/info', {
+      method: 'GET',
+      params: {
+        fecha_inicio: fechaInicio.value,
+        fecha_fin: fechaFin.value
+      }
+    });
+    actualizarDatosAPB(responseAPB);
+
+  } catch (error) {
+    console.error('Error al cargar datos iniciales:', error);
+  } finally {
+    cargandoDatos.value = false;
+  }
+};
+
+// Mounted hook para cargar datos iniciales
+onMounted(() => {
+  establecerFechasIniciales();
+  cargarDatosIniciales();
+});
+
+// Función para validar el rango de fechas
+const validarRangoFechas = () => {
+  errorFechas.value = '';
+  fechasValidas.value = false;
+
+  if (!fechaInicio.value || !fechaFin.value) {
+    return;
+  }
+
+  const inicio = new Date(fechaInicio.value);
+  const fin = new Date(fechaFin.value);
+
+  if (isNaN(inicio.getTime()) || isNaN(fin.getTime())) {
+    errorFechas.value = 'Por favor, ingrese fechas válidas';
+    return;
+  }
+
+  if (inicio > fin) {
+    errorFechas.value = 'La fecha de inicio no puede ser posterior a la fecha final';
+    return;
+  }
+
+  fechasValidas.value = true;
+};
+
+// Función para aplicar el rango de fechas y actualizar los datos
+const aplicarRangoFechas = async () => {
+  if (!fechasValidas.value) return;
+  
+  cargandoDatos.value = true;
+  try {
+    
+    // Actualizar gráfico de área
+    const responseArea = await $api('bd2159e5-244e-466e-8a20-a1b1c941eecf/siau/get/grap/info', {
+      method: 'GET',
+      params: {
+        fecha_inicio: fechaInicio.value,
+        fecha_fin: fechaFin.value
+      }
+    });
+    actualizarDatosGraficos(responseArea);
+
+    // Actualizar gráfico de motivos
+    const responseMotivos = await $api('bd2159e5-244e-466e-8a20-a1b1c941eecf/siau/get/reasons/grap/info', {
+      method: 'GET',
+      params: {
+        fecha_inicio: fechaInicio.value,
+        fecha_fin: fechaFin.value
+      }
+    });
+    actualizarDatosMotivos(responseMotivos);
+
+    // Actualizar gráfico de APB
+    const responseAPB = await $api('bd2159e5-244e-466e-8a20-a1b1c941eecf/siau/get/apb/agreement/grap/info', {
+      method: 'GET',
+      params: {
+        fecha_inicio: fechaInicio.value,
+        fecha_fin: fechaFin.value
+      }
+    });
+    actualizarDatosAPB(responseAPB);
+
+  } catch (error) {
+    console.error('Error al obtener datos:', error);
+  } finally {
+    cargandoDatos.value = false;
+  }
+};
+
+// Función para actualizar los datos de los gráficos
+const actualizarDatosGraficos = (response) => {
+
+  if (!response || !response.success || !response.data) {
+    console.error('Respuesta inválida o sin datos');
+    return;
+  }
+
+  const data = response.data;
+
+  if (Array.isArray(data)) {
+    // Procesar fechas para el eje X
+    const fechas = data.map(item => {
+      // Ajustamos la fecha para manejar la zona horaria
+      const [year, month, day] = item.fecha.split('-');
+      const fecha = new Date(Number(year), Number(month) - 1, Number(day));
+      return `${String(fecha.getDate()).padStart(2, '0')}/${String(fecha.getMonth() + 1).padStart(2, '0')}`;
+    });
+
+    // Procesar datos para cada estado
+    const habilitados = data.map(item => Number(item.state_1) || 0);
+    const enProgreso = data.map(item => Number(item.state_2) || 0);
+    const completados = data.map(item => Number(item.state_3) || 0);
+
+    // Actualizar las series con los datos procesados
+    series.value = [
+      {
+        name: 'Pendiente',
+        data: habilitados
+      },
+      {
+        name: 'En progreso',
+        data: enProgreso
+      },
+      {
+        name: 'Culminado',
+        data: completados
+      }
+    ];
+
+    // Calcular el valor máximo para el eje Y
+    const maxValue = Math.max(
+      ...habilitados,
+      ...enProgreso,
+      ...completados
+    );
+
+    // Actualizar la configuración del gráfico
+    chartConfig.value = {
+      ...chartConfig.value,
+      chart: {
+        type: 'area',
+        height: 400,
+        toolbar: {
+          show: false
+        },
+        zoom: {
+          enabled: false
+        },
+        animations: {
+          enabled: true
+        }
+      },
+      colors: ['#FF5252', '#FFC107', '#4CAF50'], // Rojo para pendiente, Amarillo para en progreso, Verde para culminado
+      stroke: {
+        curve: 'smooth',
+        width: 3
+      },
+      fill: {
+        type: 'solid',
+        opacity: 0.2
+      },
+      xaxis: {
+        type: 'category',
+        categories: fechas,
+        tickAmount: fechas.length,
+        labels: {
+          show: true,
+          rotate: 0,
+          style: {
+            fontSize: '12px',
+            fontFamily: 'Helvetica, Arial, sans-serif'
+          }
+        },
+        axisBorder: {
+          show: true
+        },
+        axisTicks: {
+          show: true
+        },
+        crosshairs: {
+          show: true
+        }
+      },
+      yaxis: {
+        min: 0,
+        max: Math.max(5, Math.ceil(maxValue * 1.2)), // Asegurar un mínimo de 5 y añadir 20% de espacio extra
+        tickAmount: 5,
+        forceNiceScale: true,
+        labels: {
+          formatter: function(val) {
+            return Math.floor(val);
+          }
+        }
+      },
+      markers: {
+        size: 4,
+        strokeWidth: 0,
+        hover: {
+          size: 6
+        }
+      },
+      grid: {
+        show: true,
+        borderColor: '#f1f1f1',
+        xaxis: {
+          lines: {
+            show: true
+          }
+        },
+        yaxis: {
+          lines: {
+            show: true
+          }
+        },
+        padding: {
+          top: 0,
+          right: 0,
+          bottom: 0,
+          left: 0
+        }
+      }
+    };
+  }
+};
+
+// Función para actualizar los datos del gráfico de motivos
+const actualizarDatosMotivos = (response) => {
+
+  if (!response || !response.success || !response.data) {
+    console.error('Respuesta inválida o sin datos para motivos');
+    return;
+  }
+
+  const data = response.data;
+  
+  if (Array.isArray(data) && data.length > 0) {
+    // Extraer nombres y valores, incluyendo los que son 0
+    const nombres = data.map(item => item.name || 'Sin nombre');
+    const valores = data.map(item => Number(item.count) || 0);
+
+    // Calcular el total para los porcentajes
+    const total = valores.reduce((a, b) => a + b, 0);
+    
+    // Convertir los valores a porcentajes con un decimal
+    const porcentajes = total > 0 ? 
+      valores.map(valor => Number(((valor / total) * 100).toFixed(1))) : 
+      valores.map(() => 0);
+
+    // Actualizar la configuración del gráfico de dona
+    expenseRationChartConfig.value = {
+      ...expenseRationChartConfig.value,
+      colors: ['#836af9', '#ffe802', '#ff8131', '#28dac6', '#4f5d70', '#299aff'], // Paleta de colores específica
+      labels: nombres, // Usar todos los nombres
+      plotOptions: {
+        pie: {
+          donut: {
+            labels: {
               show: true,
-              fontSize: '22px',
-              fontFamily: 'Helvetica, Arial, sans-serif',
-              fontWeight: 600,
-            },
-            value: {
-              show: true,
-              fontSize: '16px',
-              fontFamily: 'Helvetica, Arial, sans-serif',
-              formatter: function (val) {
-                return val + '%';
-              }
-            },
-            total: {
-              show: true,
-              label: 'Total',
-              formatter: function (w) {
-                return w.globals.seriesTotals.reduce((a, b) => a + b, 0) + '%';
+              name: {
+                show: true,
+                fontSize: '22px',
+                fontFamily: 'Helvetica, Arial, sans-serif',
+                fontWeight: 600,
+              },
+              value: {
+                show: true,
+                fontSize: '16px',
+                fontFamily: 'Helvetica, Arial, sans-serif',
+                formatter: function (val) {
+                  return val + '%';
+                }
+              },
+              total: {
+                show: true,
+                label: 'Total',
+                formatter: function (w) {
+                  return total + ' registros';
+                }
               }
             }
           }
         }
-      }
-    },
-    legend: {
-      position: 'bottom',
-      horizontalAlign: 'center',
-      fontSize: '14px',
-      markers: {
-        width: 12,
-        height: 12,
-        radius: 12
       },
-      itemMargin: {
-        horizontal: 10,
-        vertical: 8
-      }
-    },
-    labels: ['Motivo A', 'Motivo B', 'Motivo C', 'Motivo D'],
-    responsive: [
-      {
-        breakpoint: 480,
-        options: {
-          chart: {
-            height: 300
-          },
-          legend: {
-            position: 'bottom'
+      tooltip: {
+        y: {
+          formatter: function (value, { seriesIndex, dataPointIndex, w }) {
+            // Usar el array original de valores
+            return valores[dataPointIndex] + ' registros';
           }
         }
       }
-    ]
-  };
-});
+    };
 
-const donutSeries = [
-  85,
-  16,
-  50,
-  50,
-];
+    // Actualizar los datos de la serie con todos los porcentajes
+    donutSeries.value = porcentajes;
+  }
+};
 
-// Configuración para el gráfico de barras horizontales
-const selectedDate = ref('2025-04-08');
-
-const barChartConfig = computed(() => {
-  const config = getBarChartConfig(vuetifyTheme.current.value);
-  return {
-    ...config,
-    chart: {
-      ...config.chart,
-      type: 'bar',
-      toolbar: {
-        show: false,
-      },
+// Agregar refs para el modal y datos
+const isModalVisible = ref(false)
+const selectedAPB = ref(null)
+const selectedAPBData = ref([])
+const conveniosChartConfig = ref({
+  chart: {
+    type: 'bar',
+    height: 250,
+    toolbar: {
+      show: false,
+    },
+    fontFamily: 'Helvetica, Arial, sans-serif',
+    animations: {
+      enabled: true,
+      dynamicAnimation: {
+        speed: 350
+      }
+    }
+  },
+  plotOptions: {
+    bar: {
+      horizontal: true,
+      barHeight: '70%',
+      borderRadius: 4,
+      distributed: true,
+      dataLabels: {
+        position: 'bottom'
+      }
+    },
+  },
+  colors: ['#836af9', '#ffe802', '#ff8131', '#28dac6', '#4f5d70', '#299aff'],
+  dataLabels: {
+    enabled: true,
+    textAnchor: 'start',
+    formatter: function (val) {
+      return Math.round(val);
+    },
+    style: {
+      fontSize: '12px',
       fontFamily: 'Helvetica, Arial, sans-serif',
     },
-    plotOptions: {
-      bar: {
-        horizontal: true,
-        barHeight: '40%',
-        borderRadius: 4,
-        distributed: false,
-      },
+    offsetX: 0
+  },
+  tooltip: {
+    enabled: true,
+    y: {
+      formatter: function(value) {
+        return Math.round(value);
+      }
     },
-    colors: ['#2196f3'],
-    dataLabels: {
-      enabled: false,
+    custom: function({ series, seriesIndex, dataPointIndex, w }) {
+      const convenioName = w.globals.labels[dataPointIndex];
+      const value = Math.round(series[seriesIndex][dataPointIndex]);
+      return '<div class="arrow_box" style="padding: 8px;">' +
+        '<span style="font-weight: bold;">' + convenioName + '</span><br/>' +
+        value + ' capacitados' +
+        '</div>';
+    }
+  },
+  xaxis: {
+    min: 0,
+    max: undefined,
+    tickAmount: undefined,
+    labels: {
+      formatter: function (val) {
+        return Math.round(val);
+      }
     },
+    axisTicks: {
+      show: false
+    }
+  },
+  grid: {
     xaxis: {
-      categories: ['Sura EPS', 'Nueva EPS', 'Sanitas EPS', 'Compensar EPS', 'Salud Total EPS', 'Famisanar EPS', 'Coosalud EPS'],
-      labels: {
-        formatter: function (val) {
-          return val;
-        },
-        style: {
-          fontSize: '12px',
-          fontFamily: 'Helvetica, Arial, sans-serif',
-        }
-      },
-      axisBorder: {
-        show: false,
-      },
-      axisTicks: {
-        show: false,
-      },
+      lines: {
+        show: true
+      }
     },
     yaxis: {
-      labels: {
-        style: {
-          colors: '#909399',
-          fontSize: '12px',
-          fontFamily: 'Helvetica, Arial, sans-serif',
-        },
-      },
+      lines: {
+        show: false
+      }
+    }
+  },
+  yaxis: {
+    labels: {
+      style: {
+        fontSize: '12px',
+        fontFamily: 'Helvetica, Arial, sans-serif',
+      }
+    }
+  }
+})
+
+const conveniosSeries = ref([{
+  name: 'Capacitados por Convenio',
+  data: []
+}])
+
+// Modificar la función de selección en la configuración del gráfico principal
+const barChartConfig = ref({
+  chart: {
+    type: 'bar',
+    height: 350,
+    toolbar: {
+      show: false,
     },
-    grid: {
-      borderColor: '#f1f1f1',
-      xaxis: {
-        lines: {
-          show: false,
-        },
-      },
-      yaxis: {
-        lines: {
-          show: true,
-        },
-      },
-      padding: {
-        top: 0,
-        right: 0,
-        bottom: 0,
-        left: 10
-      },
+    fontFamily: 'Helvetica, Arial, sans-serif',
+    animations: {
+      enabled: true,
+      dynamicAnimation: {
+        speed: 350
+      }
     },
-    tooltip: {
-      y: {
-        formatter: function (val) {
-          return `${val} usuarios`;
-        },
+    events: {
+      dataPointSelection: function(event, chartContext, config) {
+        const apbName = config.w.globals.labels[config.dataPointIndex]
+        const value = config.w.globals.series[0][config.dataPointIndex]
+        
+        // Filtrar los datos para obtener solo los convenios de la APB seleccionada
+        const apbConvenios = originalData.value.filter(item => item.apb === apbName)
+        
+        // Preparar datos para el gráfico de convenios
+        const conveniosData = apbConvenios.map(item => ({
+          nombre: item.convenio,
+          valor: Number(item.conteo)
+        }))
+
+        selectedAPB.value = {
+          nombre: apbName,
+          valor: value
+        }
+        selectedAPBData.value = conveniosData
+
+        // Actualizar series del gráfico de convenios
+        conveniosSeries.value = [{
+          name: 'Capacitados por Convenio',
+          data: conveniosData.map(item => item.valor)
+        }]
+
+        // Encontrar el valor máximo para configurar el eje X
+        const maxValue = Math.max(...conveniosData.map(item => item.valor))
+
+        // Actualizar configuración del gráfico de convenios
+        conveniosChartConfig.value = {
+          ...conveniosChartConfig.value,
+          xaxis: {
+            ...conveniosChartConfig.value.xaxis,
+            categories: conveniosData.map(item => item.nombre),
+            min: 0,
+            max: maxValue,
+            tickAmount: 2, // Forzar solo 2 valores: 0 y el máximo
+            labels: {
+              formatter: function(val) {
+                return Math.round(val);
+              }
+            }
+          }
+        }
+
+        isModalVisible.value = true
+      }
+    }
+  },
+  plotOptions: {
+    bar: {
+      horizontal: true,
+      barHeight: '70%',
+      borderRadius: 4,
+      distributed: true,
+      dataLabels: {
+        position: 'bottom'
+      }
+    },
+  },
+  colors: ['#836af9', '#ffe802', '#ff8131', '#28dac6', '#4f5d70', '#299aff'],
+  dataLabels: {
+    enabled: true,
+    textAnchor: 'start',
+    formatter: function (val) {
+      return Math.round(val);
+    },
+    style: {
+      fontSize: '12px',
+      fontFamily: 'Helvetica, Arial, sans-serif',
+    },
+    offsetX: 0
+  },
+  legend: {
+    show: true,
+    position: 'bottom',
+    horizontalAlign: 'center',
+    floating: false,
+    fontSize: '12px',
+    fontFamily: 'Helvetica, Arial, sans-serif',
+    offsetY: 7,
+    markers: {
+      width: 10,
+      height: 10,
+      radius: 50
+    },
+    itemMargin: {
+      horizontal: 10,
+      vertical: 0
+    },
+    onItemHover: {
+      highlightDataSeries: true
+    },
+    onItemClick: {
+      toggleDataSeries: false
+    }
+  },
+  states: {
+    normal: {
+      filter: {
+        type: 'none'
+      }
+    },
+    hover: {
+      filter: {
+        type: 'lighten',
+        value: 0.1
+      }
+    },
+    active: {
+      allowMultipleDataPointsSelection: false,
+      filter: {
+        type: 'darken',
+        value: 0.15
+      }
+
+    }
+  },
+  xaxis: {
+    min: 0,
+    labels: {
+      formatter: function (val) {
+        return Math.round(val);
       },
       style: {
         fontSize: '12px',
         fontFamily: 'Helvetica, Arial, sans-serif',
+      }
+    },
+    axisBorder: {
+      show: false,
+    },
+    axisTicks: {
+      show: false,
+    },
+  },
+  yaxis: {
+    labels: {
+      show: true,
+      style: {
+        colors: '#909399',
+        fontSize: '12px',
+        fontFamily: 'Helvetica, Arial, sans-serif',
+      },
+    }
+  },
+  grid: {
+    borderColor: '#f1f1f1',
+    xaxis: {
+      lines: {
+        show: false,
       },
     },
-  };
+    yaxis: {
+      lines: {
+        show: true,
+      },
+    },
+    padding: {
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0
+    },
+  },
+  tooltip: {
+    enabled: true,
+    shared: false,
+    intersect: true,
+    custom: function({ series, seriesIndex, dataPointIndex, w }) {
+      const apbName = w.globals.labels[dataPointIndex];
+      const value = series[seriesIndex][dataPointIndex];
+      return '<div class="arrow_box" style="padding: 8px;">' +
+        '<span style="font-weight: bold;">' + apbName + '</span><br/>' +
+        Math.round(value) + ' registros' +
+        '</div>';
+    }
+  },
 });
 
-const barSeries = [
+// Agregar ref para mantener los datos originales
+const originalData = ref([])
+
+// Modificar la función de actualización de datos
+const actualizarDatosAPB = (response) => {
+  if (!response || !response.success || !response.data) {
+    return;
+  }
+
+  // Guardar datos originales
+  originalData.value = response.data
+
+  // Agrupar por APB y sumar conteos
+  const apbAgrupados = response.data.reduce((acc, item) => {
+    const apb = item.apb;
+    if (!acc[apb]) {
+      acc[apb] = 0;
+    }
+    acc[apb] += Number(item.conteo) || 0;
+    return acc;
+  }, {});
+
+  // Convertir a arrays para el gráfico
+  const apbNames = Object.keys(apbAgrupados);
+  const apbCounts = Object.values(apbAgrupados);
+
+  // Actualizar series con los nuevos datos
+  barSeries.value = [{
+    name: 'Capacitados por APB',
+    data: apbCounts
+  }];
+
+  // Actualizar configuración del gráfico de barras
+  barChartConfig.value = {
+    ...barChartConfig.value,
+    series: barSeries.value,
+    xaxis: {
+      ...barChartConfig.value.xaxis,
+      categories: apbNames
+    }
+  };
+};
+
+const vuetifyTheme = useTheme();
+
+const chartConfig = ref({
+  chart: {
+    type: 'area',
+    height: 400,
+    toolbar: {
+      show: false
+    },
+    animations: {
+      enabled: true
+    }
+  },
+  colors: ['#FF5252', '#FFC107', '#4CAF50'], // Rojo para pendiente, Amarillo para en progreso, Verde para culminado
+  dataLabels: {
+    enabled: false
+  },
+  stroke: {
+    curve: 'smooth',
+    width: 3
+  },
+  fill: {
+    type: 'solid',
+    opacity: 0.2
+  },
+  markers: {
+    size: 4,
+    hover: {
+      size: 6
+    }
+  },
+  xaxis: {
+    type: 'category',
+    categories: [],
+    tickAmount: undefined,
+    labels: {
+      show: true,
+      rotate: 0,
+      style: {
+        fontSize: '12px',
+        fontFamily: 'Helvetica, Arial, sans-serif'
+      }
+    }
+  },
+  yaxis: {
+    min: 0,
+    max: 5,
+    tickAmount: 5,
+    forceNiceScale: true,
+    labels: {
+      formatter: function(val) {
+        return Math.floor(val);
+      }
+    }
+  },
+  tooltip: {
+    x: {
+      show: true
+    },
+    y: {
+      formatter: function(val) {
+        return `${val} usuarios`;
+      }
+    }
+  },
+  legend: {
+    position: 'top',
+    horizontalAlign: 'left'
+  },
+  grid: {
+    show: true,
+    xaxis: {
+      lines: {
+        show: true
+      }
+    },
+    yaxis: {
+      lines: {
+        show: true
+      }
+    },
+    padding: {
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0
+    }
+  }
+});
+
+const series = ref([
+  {
+    name: 'Pendiente',
+    data: []
+  },
+  {
+    name: 'En progreso',
+    data: []
+  },
+  {
+    name: 'Culminado',
+    data: []
+  }
+]);
+
+// Configuración para el gráfico de dona
+const expenseRationChartConfig = ref({
+  chart: {
+    type: 'donut',
+    height: 410,
+    toolbar: {
+      show: false,
+    }
+  },
+  colors: ['#836af9', '#ffe802', '#ff8131', '#28dac6', '#4f5d70', '#299aff'], // Paleta de colores específica
+  plotOptions: {
+    pie: {
+      donut: {
+        labels: {
+          show: true,
+          name: {
+            show: true,
+            fontSize: '22px',
+            fontFamily: 'Helvetica, Arial, sans-serif',
+            fontWeight: 600,
+          },
+          value: {
+            show: true,
+            fontSize: '16px',
+            fontFamily: 'Helvetica, Arial, sans-serif',
+            formatter: function (val) {
+              return val + '%';
+            }
+          },
+          total: {
+            show: true,
+            label: 'Total',
+            formatter: function (w) {
+              const total = w.globals.seriesTotals.reduce((a, b) => a + b, 0);
+              return total + ' registros';
+            }
+          }
+        }
+      }
+    }
+  },
+  legend: {
+    position: 'bottom',
+    horizontalAlign: 'center',
+    fontSize: '14px',
+    markers: {
+      width: 12,
+      height: 12,
+      radius: 12
+    },
+    itemMargin: {
+      horizontal: 10,
+      vertical: 8
+    }
+  },
+  labels: [],
+  responsive: [
+    {
+      breakpoint: 480,
+      options: {
+        chart: {
+          height: 300
+        },
+        legend: {
+          position: 'bottom'
+        }
+      }
+    }
+  ]
+});
+
+const donutSeries = ref([]);
+
+const barSeries = ref([
   {
     name: 'Capacitados por APB',
-    data: [650, 320, 450, 580, 220, 520, 180],
-  },
-];
+    data: []
+  }
+]);
 </script>
-  
+
 <style scoped>
 /* Component styles go here */
 .date-picker :deep(.v-field__input) {

@@ -24,7 +24,7 @@ export default [
       {
         title: 'SQL',
         to: { name: 'sql' },
-        icon: { icon: 'ri-terminal-box-line' },
+        icon: { icon: 'ri-circle-fill' },
         permission: 'all', // Necesita este permiso para acceder
       },
       {

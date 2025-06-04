@@ -9,4 +9,4 @@ tunnels:
   backend:
     proto: http
     addr: 4500
-    hostname: frontend-medyser.space
+    hostname: webhookapi.ngrok.app

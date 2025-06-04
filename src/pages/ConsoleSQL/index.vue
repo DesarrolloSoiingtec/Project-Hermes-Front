@@ -14,11 +14,12 @@
                   :items="sqlTemplates"
                   label="Plantillas SQL comunes"
                   item-title="name"
-                  item-value="query"
+                  item-value="id"
                   return-object
                   clearable
                   @update:model-value="onTemplateSelect"
                   class="mr-2"
+                  :custom-filter="filterTemplates"
                 >
                   <template v-slot:item="{ props, item }">
                     <VListItem v-bind="props">
@@ -299,27 +300,32 @@
   // Plantillas SQL comunes
   const sqlTemplates = [
     {
-      name: 'Seleccionar todo',
+      id: 1,
+      name: 'SELECT - Todos los registros',
       description: 'Selecciona todos los registros de una tabla',
       query: 'SELECT * FROM tabla'
     },
     {
-      name: 'Selección con filtro',
+      id: 2,
+      name: 'SELECT - Con filtro WHERE',
       description: 'Selecciona registros con una condición WHERE',
       query: 'SELECT columna1, columna2 FROM tabla WHERE condicion = valor'
     },
     {
-      name: 'Actualizar registros',
+      id: 3,
+      name: 'UPDATE - Modificar registros',
       description: 'Actualiza registros que cumplan una condición',
       query: 'UPDATE tabla SET columna = valor WHERE condicion = valor'
     },
     {
-      name: 'Unión de tablas',
+      id: 4,
+      name: 'SELECT - Con JOIN',
       description: 'Une dos tablas usando JOIN',
       query: 'SELECT t1.columna1, t2.columna2 FROM tabla1 t1 JOIN tabla2 t2 ON t1.id = t2.id'
     },
     {
-      name: 'Agrupación y conteo',
+      id: 5,
+      name: 'SELECT - Con GROUP BY',
       description: 'Agrupa registros y cuenta ocurrencias',
       query: 'SELECT columna, COUNT(*) as total FROM tabla GROUP BY columna'
     }
@@ -419,6 +425,13 @@
     }, 0);
     
     showSuggestions.value = false;
+  };
+  
+  // Función para filtrar plantillas y evitar duplicados
+  const filterTemplates = (item, query, itemProps) => {
+    const text = itemProps.title.toLowerCase();
+    const searchText = query.toLowerCase();
+    return text.indexOf(searchText) > -1;
   };
   
   // Función para seleccionar una plantilla
