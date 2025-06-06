@@ -202,7 +202,7 @@ const dialogModel = computed({
 const fetchDocumentTypes = async () => {
     loadingDocumentTypes.value = true;
     try {
-        const response = await $api('zX7yW-V8uT6-SrQ9P-LmNo3-KjHg1/documents/company', {
+        const response = await $api('zX7yW-V8uT6-SrQ9P-LmNo3-KjHg1/documents/company/APB', {
             method: 'GET'
         });
 
@@ -210,12 +210,12 @@ const fetchDocumentTypes = async () => {
 
         if (response && Array.isArray(response)) {
             tiposDocumento.value = response.map(item => ({
-                title: item.name,
+                title: item.code,
                 value: item.id
             }));
         } else if (response && response.data && Array.isArray(response.data)) {
             tiposDocumento.value = response.data.map(item => ({
-                title: item.name,
+                title: item.code,
                 value: item.id
             }));
         } else {
