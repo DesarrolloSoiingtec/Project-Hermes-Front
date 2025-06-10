@@ -57,9 +57,48 @@
       <VCol cols="12" md="6">
         <VCard title="Capacitados por motivo" class="h-100">
           <VCardText>
+            <!-- Select para mostrar los registros -->
+            <VSelect
+              v-model="selectedMotivo"
+              :items="motivosItems"
+              label="Ver detalles de registros"
+              class="mb-4"
+              hide-details
+              density="comfortable"
+            >
+              <template #selection="{ item }">
+                <div class="d-flex align-center">
+                  <VIcon
+                    :color="obtenerColorMotivo(item.raw.index)"
+                    class="me-2"
+                    size="12"
+                  >
+                    ri-checkbox-blank-circle-fill
+                  </VIcon>
+                  {{ item.title }}
+                </div>
+              </template>
+              <template #item="{ item, props }">
+                <VListItem
+                  v-bind="props"
+                  :title="item.raw.title"
+                >
+                  <template #prepend>
+                    <VIcon
+                      :color="obtenerColorMotivo(item.raw.index)"
+                      size="12"
+                      class="me-2"
+                    >
+                      ri-checkbox-blank-circle-fill
+                    </VIcon>
+                  </template>
+                </VListItem>
+              </template>
+            </VSelect>
+
             <VueApexCharts
               type="donut"
-              height="410"
+              height="350"
               :options="expenseRationChartConfig"
               :series="donutSeries"
             />
@@ -150,7 +189,7 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted, nextTick } from 'vue';
+import { computed, ref, onMounted, nextTick, watch } from 'vue';
 import { useTheme } from 'vuetify';
 import { getAreaChartSplineConfig, getDonutChartConfig, getBarChartConfig } from '@core/libs/apex-chart/apexCharConfig';
 import VueApexCharts from 'vue3-apexcharts';
@@ -233,12 +272,17 @@ const establecerFechasIniciales = () => {
 const cargarDatosIniciales = async () => {
   cargandoDatos.value = true;
   try {
+    // Ajustar la fecha final sumándole un día
+    const fechaFinAjustada = new Date(fechaFin.value);
+    fechaFinAjustada.setDate(fechaFinAjustada.getDate() + 1);
+    const fechaFinFormateada = formatearFecha(fechaFinAjustada);
+
     // Cargar datos para el gráfico de área
     const responseArea = await $api('bd2159e5-244e-466e-8a20-a1b1c941eecf/siau/get/grap/info', {
       method: 'GET',
       params: {
         fecha_inicio: fechaInicio.value,
-        fecha_fin: fechaFin.value
+        fecha_fin: fechaFinFormateada
       }
     });
     actualizarDatosGraficos(responseArea);
@@ -248,7 +292,7 @@ const cargarDatosIniciales = async () => {
       method: 'GET',
       params: {
         fecha_inicio: fechaInicio.value,
-        fecha_fin: fechaFin.value
+        fecha_fin: fechaFinFormateada
       }
     });
     actualizarDatosMotivos(responseMotivos);
@@ -258,7 +302,7 @@ const cargarDatosIniciales = async () => {
       method: 'GET',
       params: {
         fecha_inicio: fechaInicio.value,
-        fecha_fin: fechaFin.value
+        fecha_fin: fechaFinFormateada
       }
     });
     actualizarDatosAPB(responseAPB);
@@ -307,13 +351,17 @@ const aplicarRangoFechas = async () => {
   
   cargandoDatos.value = true;
   try {
+    // Ajustar la fecha final sumándole un día
+    const fechaFinAjustada = new Date(fechaFin.value);
+    fechaFinAjustada.setDate(fechaFinAjustada.getDate() + 1);
+    const fechaFinFormateada = formatearFecha(fechaFinAjustada);
     
     // Actualizar gráfico de área
     const responseArea = await $api('bd2159e5-244e-466e-8a20-a1b1c941eecf/siau/get/grap/info', {
       method: 'GET',
       params: {
         fecha_inicio: fechaInicio.value,
-        fecha_fin: fechaFin.value
+        fecha_fin: fechaFinFormateada
       }
     });
     actualizarDatosGraficos(responseArea);
@@ -323,7 +371,7 @@ const aplicarRangoFechas = async () => {
       method: 'GET',
       params: {
         fecha_inicio: fechaInicio.value,
-        fecha_fin: fechaFin.value
+        fecha_fin: fechaFinFormateada
       }
     });
     actualizarDatosMotivos(responseMotivos);
@@ -333,7 +381,7 @@ const aplicarRangoFechas = async () => {
       method: 'GET',
       params: {
         fecha_inicio: fechaInicio.value,
-        fecha_fin: fechaFin.value
+        fecha_fin: fechaFinFormateada
       }
     });
     actualizarDatosAPB(responseAPB);
@@ -356,18 +404,24 @@ const actualizarDatosGraficos = (response) => {
   const data = response.data;
 
   if (Array.isArray(data)) {
+    // Filtrar el último día (el día extra) de los datos
+    const dataFiltrada = data.filter(item => {
+      const fechaItem = new Date(item.fecha);
+      const fechaFinal = new Date(fechaFin.value);
+      return fechaItem <= fechaFinal;
+    });
+
     // Procesar fechas para el eje X
-    const fechas = data.map(item => {
-      // Ajustamos la fecha para manejar la zona horaria
+    const fechas = dataFiltrada.map(item => {
       const [year, month, day] = item.fecha.split('-');
       const fecha = new Date(Number(year), Number(month) - 1, Number(day));
       return `${String(fecha.getDate()).padStart(2, '0')}/${String(fecha.getMonth() + 1).padStart(2, '0')}`;
     });
 
     // Procesar datos para cada estado
-    const habilitados = data.map(item => Number(item.state_1) || 0);
-    const enProgreso = data.map(item => Number(item.state_2) || 0);
-    const completados = data.map(item => Number(item.state_3) || 0);
+    const habilitados = dataFiltrada.map(item => Number(item.state_1) || 0);
+    const enProgreso = dataFiltrada.map(item => Number(item.state_2) || 0);
+    const completados = dataFiltrada.map(item => Number(item.state_3) || 0);
 
     // Actualizar las series con los datos procesados
     series.value = [
@@ -395,180 +449,18 @@ const actualizarDatosGraficos = (response) => {
     // Actualizar la configuración del gráfico
     chartConfig.value = {
       ...chartConfig.value,
-      chart: {
-        type: 'area',
-        height: 400,
-        toolbar: {
-          show: false
-        },
-        zoom: {
-          enabled: false
-        },
-        animations: {
-          enabled: true
-        }
-      },
-      colors: ['#FF5252', '#FFC107', '#4CAF50'], // Rojo para pendiente, Amarillo para en progreso, Verde para culminado
-      stroke: {
-        curve: 'smooth',
-        width: 3
-      },
-      fill: {
-        type: 'solid',
-        opacity: 0.2
-      },
       xaxis: {
-        type: 'category',
+        ...chartConfig.value.xaxis,
         categories: fechas,
         tickAmount: fechas.length,
-        labels: {
-          show: true,
-          rotate: 0,
-          style: {
-            fontSize: '12px',
-            fontFamily: 'Helvetica, Arial, sans-serif'
-          }
-        },
-        axisBorder: {
-          show: true
-        },
-        axisTicks: {
-          show: true
-        },
-        crosshairs: {
-          show: true
-        }
       },
       yaxis: {
+        ...chartConfig.value.yaxis,
         min: 0,
-        max: Math.max(5, Math.ceil(maxValue * 1.2)), // Asegurar un mínimo de 5 y añadir 20% de espacio extra
+        max: Math.max(5, Math.ceil(maxValue * 1.2)),
         tickAmount: 5,
-        forceNiceScale: true,
-        labels: {
-          formatter: function(val) {
-            return Math.floor(val);
-          }
-        }
-      },
-      markers: {
-        size: 4,
-        strokeWidth: 0,
-        hover: {
-          size: 6
-        }
-      },
-      grid: {
-        show: true,
-        borderColor: '#f1f1f1',
-        xaxis: {
-          lines: {
-            show: true
-          }
-        },
-        yaxis: {
-          lines: {
-            show: true
-          }
-        },
-        padding: {
-          top: 0,
-          right: 0,
-          bottom: 0,
-          left: 0
-        }
       }
     };
-  }
-};
-
-// Función para actualizar los datos del gráfico de motivos
-const actualizarDatosMotivos = (response) => {
-  if (!response || !response.success || !response.data) {
-    console.error('Respuesta inválida o sin datos para motivos');
-    return;
-  }
-
-  const data = response.data;
-  
-  if (Array.isArray(data) && data.length > 0) {
-    // Extraer nombres y valores
-    const nombres = data.map(item => item.name || 'Sin nombre');
-    const valores = data.map(item => Number(item.count) || 0);
-
-    // Calcular el total para los porcentajes
-    const total = valores.reduce((a, b) => a + b, 0);
-    
-    // Convertir los valores a porcentajes con un decimal
-    const porcentajes = total > 0 ? 
-      valores.map(valor => Number(((valor / total) * 100).toFixed(1))) : 
-      valores.map(() => 0);
-
-    // Actualizar la configuración del gráfico de dona
-    expenseRationChartConfig.value = {
-      ...expenseRationChartConfig.value,
-      labels: nombres,
-      plotOptions: {
-        pie: {
-          donut: {
-            size: '70%',
-            labels: {
-              show: true,
-              name: {
-                show: true,
-                fontSize: '14px',
-                fontFamily: 'Helvetica, Arial, sans-serif',
-                fontWeight: 600,
-                offsetY: 0
-              },
-              value: {
-                show: true,
-                fontSize: '14px',
-                fontFamily: 'Helvetica, Arial, sans-serif',
-                formatter: function (val) {
-                  // Encontrar el índice del valor actual
-                  const index = porcentajes.findIndex(p => p === Number(val));
-                  // Retornar el valor original en lugar del porcentaje
-                  return valores[index] + ' registros';
-                },
-                offsetY: 0
-              },
-              total: {
-                show: true,
-                label: 'Total',
-                fontSize: '16px',
-                formatter: function () {
-                  return total + ' registros';
-                }
-              }
-            }
-          }
-        }
-      },
-      legend: {
-        position: 'bottom',
-        horizontalAlign: 'center',
-        fontSize: '13px',
-        markers: {
-          width: 10,
-          height: 10,
-          radius: 10
-        },
-        itemMargin: {
-          horizontal: 8,
-          vertical: 5
-        },
-        formatter: function(seriesName, opts) {
-          // Obtener el valor original para este elemento de la leyenda
-          const index = opts.seriesIndex;
-          const valor = valores[index];
-          const porcentaje = porcentajes[index];
-          return [seriesName, ' - ', valor + ' (' + porcentaje + '%)'];
-        }
-      }
-    };
-
-    // Actualizar los datos de la serie
-    donutSeries.value = valores;
   }
 };
 
@@ -872,15 +764,20 @@ const originalData = ref([])
 
 // Modificar la función de actualización de datos
 const actualizarDatosAPB = (response) => {
+  console.log('Respuesta completa de APB:', response);
+
   if (!response || !response.success || !response.data) {
+    console.log('Respuesta inválida o sin datos APB');
     return;
   }
 
   // Guardar datos originales
   originalData.value = response.data
+  console.log('Datos originales sin procesar:', originalData.value);
 
   // Agrupar por APB y sumar conteos
   const apbAgrupados = response.data.reduce((acc, item) => {
+    console.log('Procesando item:', item);
     const apb = item.apb;
     if (!acc[apb]) {
       acc[apb] = 0;
@@ -889,15 +786,22 @@ const actualizarDatosAPB = (response) => {
     return acc;
   }, {});
 
+  console.log('Datos agrupados por APB:', apbAgrupados);
+
   // Convertir a arrays para el gráfico
   const apbNames = Object.keys(apbAgrupados);
   const apbCounts = Object.values(apbAgrupados);
+
+  console.log('Nombres de APB:', apbNames);
+  console.log('Conteos de APB:', apbCounts);
 
   // Actualizar series con los nuevos datos
   barSeries.value = [{
     name: 'Capacitados por APB',
     data: apbCounts
   }];
+
+  console.log('Series actualizadas:', barSeries.value);
 
   // Actualizar configuración del gráfico de barras
   barChartConfig.value = {
@@ -1033,26 +937,25 @@ const expenseRationChartConfig = ref({
           show: true,
           name: {
             show: true,
-            fontSize: '16px',
+            fontSize: '14px',
             fontFamily: 'Helvetica, Arial, sans-serif',
-            fontWeight: 600,
-            offsetY: 0,
+            fontWeight: 600
           },
           value: {
             show: true,
             fontSize: '14px',
             fontFamily: 'Helvetica, Arial, sans-serif',
-            formatter: function (val) {
-              return val + '%';
-            },
-            offsetY: 0,
+            formatter: function(val, opts) {
+              const valor = valores[opts.dataPointIndex];
+              const porcentaje = porcentajes[opts.dataPointIndex];
+              return `${valor} (${porcentaje}%)`;
+            }
           },
           total: {
             show: true,
             label: 'Total',
             fontSize: '16px',
-            formatter: function (w) {
-              const total = w.globals.seriesTotals.reduce((a, b) => a + b, 0);
+            formatter: function() {
               return total + ' registros';
             }
           }
@@ -1074,7 +977,10 @@ const expenseRationChartConfig = ref({
       vertical: 5
     },
     formatter: function(seriesName, opts) {
-      return [seriesName, ' - ', opts.w.globals.series[opts.seriesIndex] + '%']
+      // Limpiar el nombre eliminando el patrón " - número (%)"
+      const cleanName = seriesName.split(' - ')[0];
+      const valor = opts.w.globals.series[opts.seriesIndex];
+      return [cleanName, ' - ', valor + ' registros'];
     }
   },
   labels: [],
@@ -1127,6 +1033,142 @@ const barSeries = ref([
     data: []
   }
 ]);
+
+// Agregar estas variables ref
+const selectedMotivo = ref(null);
+const motivosItems = ref([]);
+
+// Agregar esta función para obtener el color según el índice
+const obtenerColorMotivo = (index) => {
+  const colores = ['#836af9', '#ffe802', '#ff8131', '#28dac6', '#4f5d70', '#299aff'];
+  return colores[index % colores.length];
+};
+
+// Modificar la función actualizarDatosMotivos para actualizar los items del select
+const actualizarDatosMotivos = (response) => {
+  if (!response || !response.success || !response.data) {
+    console.error('Respuesta inválida o sin datos para motivos');
+    return;
+  }
+
+  const data = response.data;
+  
+  if (Array.isArray(data) && data.length > 0) {
+    // Extraer nombres y valores
+    const nombres = data.map(item => item.name || 'Sin nombre');
+    const valores = data.map(item => Number(item.count) || 0);
+
+    // Actualizar items para el select
+    motivosItems.value = nombres.map((nombre, index) => ({
+      title: `${nombre.split(' - ')[0]} - ${valores[index]} registros`,
+      value: index,
+      index: index
+    }));
+
+    // Calcular el total para los porcentajes
+    const total = valores.reduce((a, b) => a + b, 0);
+    
+    // Convertir los valores a porcentajes con un decimal
+    const porcentajes = total > 0 ? 
+      valores.map(valor => Number(((valor / total) * 100).toFixed(1))) : 
+      valores.map(() => 0);
+
+    // Actualizar la configuración del gráfico de dona
+    expenseRationChartConfig.value = {
+      ...expenseRationChartConfig.value,
+      labels: nombres.map(n => n.split(' - ')[0]),
+      legend: {
+        show: false // Ocultar la leyenda original
+      },
+      chart: {
+        events: {
+          dataPointSelection: function(event, chartContext, config) {
+            selectedMotivo.value = config.dataPointIndex;
+          }
+        }
+      },
+      plotOptions: {
+        pie: {
+          donut: {
+            size: '70%',
+            labels: {
+              show: true,
+              name: {
+                show: true,
+                fontSize: '14px',
+                fontFamily: 'Helvetica, Arial, sans-serif',
+                fontWeight: 600
+              },
+              value: {
+                show: true,
+                fontSize: '14px',
+                fontFamily: 'Helvetica, Arial, sans-serif',
+                formatter: function(val, opts) {
+                  const valor = valores[opts.dataPointIndex];
+                  const porcentaje = porcentajes[opts.dataPointIndex];
+                  return `${valor} (${porcentaje}%)`;
+                }
+              },
+              total: {
+                show: true,
+                label: 'Total',
+                fontSize: '16px',
+                formatter: function() {
+                  return total + ' registros';
+                }
+              }
+            }
+          }
+        }
+      },
+      states: {
+        normal: {
+          filter: {
+            type: 'none'
+          }
+        },
+        hover: {
+          filter: {
+            type: 'lighten',
+            value: 0.1
+          }
+        },
+        active: {
+          filter: {
+            type: 'darken',
+            value: 0.35
+          }
+        }
+      },
+      tooltip: {
+        enabled: true,
+        y: {
+          formatter: function(val, opts) {
+            const porcentaje = porcentajes[opts.dataPointIndex];
+            return `${val} registros (${porcentaje}%)`;
+          }
+        }
+      }
+    };
+
+    // Actualizar los datos de la serie
+    donutSeries.value = valores;
+  }
+};
+
+// Observar cambios en selectedMotivo para actualizar el gráfico
+watch(selectedMotivo, (newValue) => {
+  if (typeof newValue === 'number') {
+    // Obtener la instancia del gráfico
+    const chart = window.Apex._chartInstances?.[0]?.chart;
+    if (chart) {
+      // Deseleccionar todos los segmentos primero
+      chart.toggleDataPointSelection(0, -1);
+      // Seleccionar el segmento correspondiente
+      chart.toggleDataPointSelection(0, newValue);
+    }
+  }
+});
 </script>
 
 <style scoped>
