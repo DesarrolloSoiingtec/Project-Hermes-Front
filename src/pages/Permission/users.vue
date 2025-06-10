@@ -239,6 +239,15 @@
             const apiUrl = '/aB3dE-F1Gh2-IjK3L-MnOp4-QrSt5/staffs/list?search=' + (searchQuery.value ? searchQuery.value : '');
             console.log('Fetching from API URL:', apiUrl);
             
+            // Log de la petición GET
+            console.log('Iniciando petición GET para obtener usuarios:', {
+                url: apiUrl,
+                método: 'GET',
+                parámetros: {
+                    search: searchQuery.value || 'sin filtro'
+                }
+            });
+            
             const resp = await $api(apiUrl, {
                 method: 'GET',
                 onResponseError({ response }) {
@@ -299,6 +308,13 @@
                         errorMessage.value = 'Error al cargar los usuarios. Por favor, intente nuevamente.';
                     }
                 }
+            });
+            
+            // Log de la respuesta
+            console.log('Datos recibidos de la API:', {
+                usuarios: resp.users.data,
+                roles: resp.roles,
+                totalRegistros: resp.users.data.length
             });
             
             data.value = resp.users.data;

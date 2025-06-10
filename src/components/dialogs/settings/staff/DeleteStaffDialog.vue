@@ -107,10 +107,10 @@ onMounted(() => {
 
       <VCardText class="dialog-content">
         <h4 class="dialog-title" v-if="user_selected">
-          {{ user_selected.is_active ? 'Desactivar' : 'Activar' }} Usuario: {{ user_selected.id }}
+          {{ user_selected.is_active ? 'deshabilitar' : 'habilitar' }} Usuario: {{ user_selected.id }}
         </h4>
         <p v-if="user_selected" class="dialog-message">
-          ¿Estás seguro de {{ user_selected.is_active ? 'eliminar' : 'activar' }} el USUARIO "{{ user_selected.full_name }}"?
+          ¿Estás seguro de {{ user_selected.is_active ? 'deshabilitar' : 'habilitar' }} el USUARIO "{{ user_selected.full_name }}"?
         </p>
         <VAlert type="error" class="mt-3" v-if="error_exists">
           <strong>{{ error_exists }}</strong>
@@ -133,7 +133,7 @@ onMounted(() => {
           :color="user_selected.is_active ? 'error' : 'success'" 
           @click="deleted"
         >
-          {{ user_selected.is_active ? 'Eliminar' : 'Activar' }}
+          {{ user_selected.is_active ? 'Deshabilitar' : 'Habilitar' }}
         </VBtn>
       </VCardActions>
     </VCard>
