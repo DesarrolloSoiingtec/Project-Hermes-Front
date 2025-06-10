@@ -235,7 +235,9 @@ const tiposConvenio = ref([
     { title: 'Subsidiado', value: 'subsidiado' },
     { title: 'Contributivo', value: 'contributivo' },
     { title: 'Fuerzas Militares', value: 'fuerzas_militares' },
-    { title: 'Particular', value: 'particular' }
+    { title: 'Particular', value: 'particular' },
+    { title: 'Medicinas Prepagadas', value: 'medicinas_prepagadas' },
+    { title: 'Otros', value: 'otros' }
 ]);
 
 // Opciones para los nuevos campos

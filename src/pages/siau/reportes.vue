@@ -483,7 +483,6 @@ const actualizarDatosGraficos = (response) => {
 
 // Función para actualizar los datos del gráfico de motivos
 const actualizarDatosMotivos = (response) => {
-
   if (!response || !response.success || !response.data) {
     console.error('Respuesta inválida o sin datos para motivos');
     return;
@@ -492,7 +491,7 @@ const actualizarDatosMotivos = (response) => {
   const data = response.data;
   
   if (Array.isArray(data) && data.length > 0) {
-    // Extraer nombres y valores, incluyendo los que son 0
+    // Extraer nombres y valores
     const nombres = data.map(item => item.name || 'Sin nombre');
     const valores = data.map(item => Number(item.count) || 0);
 
@@ -507,31 +506,37 @@ const actualizarDatosMotivos = (response) => {
     // Actualizar la configuración del gráfico de dona
     expenseRationChartConfig.value = {
       ...expenseRationChartConfig.value,
-      colors: ['#836af9', '#ffe802', '#ff8131', '#28dac6', '#4f5d70', '#299aff'], // Paleta de colores específica
-      labels: nombres, // Usar todos los nombres
+      labels: nombres,
       plotOptions: {
         pie: {
           donut: {
+            size: '70%',
             labels: {
               show: true,
               name: {
                 show: true,
-                fontSize: '22px',
+                fontSize: '14px',
                 fontFamily: 'Helvetica, Arial, sans-serif',
                 fontWeight: 600,
+                offsetY: 0
               },
               value: {
                 show: true,
-                fontSize: '16px',
+                fontSize: '14px',
                 fontFamily: 'Helvetica, Arial, sans-serif',
                 formatter: function (val) {
-                  return val + '%';
-                }
+                  // Encontrar el índice del valor actual
+                  const index = porcentajes.findIndex(p => p === Number(val));
+                  // Retornar el valor original en lugar del porcentaje
+                  return valores[index] + ' registros';
+                },
+                offsetY: 0
               },
               total: {
                 show: true,
                 label: 'Total',
-                formatter: function (w) {
+                fontSize: '16px',
+                formatter: function () {
                   return total + ' registros';
                 }
               }
@@ -539,18 +544,31 @@ const actualizarDatosMotivos = (response) => {
           }
         }
       },
-      tooltip: {
-        y: {
-          formatter: function (value, { seriesIndex, dataPointIndex, w }) {
-            // Usar el array original de valores
-            return valores[dataPointIndex] + ' registros';
-          }
+      legend: {
+        position: 'bottom',
+        horizontalAlign: 'center',
+        fontSize: '13px',
+        markers: {
+          width: 10,
+          height: 10,
+          radius: 10
+        },
+        itemMargin: {
+          horizontal: 8,
+          vertical: 5
+        },
+        formatter: function(seriesName, opts) {
+          // Obtener el valor original para este elemento de la leyenda
+          const index = opts.seriesIndex;
+          const valor = valores[index];
+          const porcentaje = porcentajes[index];
+          return [seriesName, ' - ', valor + ' (' + porcentaje + '%)'];
         }
       }
     };
 
-    // Actualizar los datos de la serie con todos los porcentajes
-    donutSeries.value = porcentajes;
+    // Actualizar los datos de la serie
+    donutSeries.value = valores;
   }
 };
 
@@ -1006,29 +1024,33 @@ const expenseRationChartConfig = ref({
       show: false,
     }
   },
-  colors: ['#836af9', '#ffe802', '#ff8131', '#28dac6', '#4f5d70', '#299aff'], // Paleta de colores específica
+  colors: ['#836af9', '#ffe802', '#ff8131', '#28dac6', '#4f5d70', '#299aff'],
   plotOptions: {
     pie: {
       donut: {
+        size: '70%',
         labels: {
           show: true,
           name: {
             show: true,
-            fontSize: '22px',
+            fontSize: '16px',
             fontFamily: 'Helvetica, Arial, sans-serif',
             fontWeight: 600,
+            offsetY: 0,
           },
           value: {
             show: true,
-            fontSize: '16px',
+            fontSize: '14px',
             fontFamily: 'Helvetica, Arial, sans-serif',
             formatter: function (val) {
               return val + '%';
-            }
+            },
+            offsetY: 0,
           },
           total: {
             show: true,
             label: 'Total',
+            fontSize: '16px',
             formatter: function (w) {
               const total = w.globals.seriesTotals.reduce((a, b) => a + b, 0);
               return total + ' registros';
@@ -1041,18 +1063,24 @@ const expenseRationChartConfig = ref({
   legend: {
     position: 'bottom',
     horizontalAlign: 'center',
-    fontSize: '14px',
+    fontSize: '13px',
     markers: {
-      width: 12,
-      height: 12,
-      radius: 12
+      width: 10,
+      height: 10,
+      radius: 10
     },
     itemMargin: {
-      horizontal: 10,
-      vertical: 8
+      horizontal: 8,
+      vertical: 5
+    },
+    formatter: function(seriesName, opts) {
+      return [seriesName, ' - ', opts.w.globals.series[opts.seriesIndex] + '%']
     }
   },
   labels: [],
+  dataLabels: {
+    enabled: false
+  },
   responsive: [
     {
       breakpoint: 480,
@@ -1061,7 +1089,30 @@ const expenseRationChartConfig = ref({
           height: 300
         },
         legend: {
-          position: 'bottom'
+          position: 'bottom',
+          itemMargin: {
+            horizontal: 5,
+            vertical: 2
+          },
+          fontSize: '11px'
+        },
+        plotOptions: {
+          pie: {
+            donut: {
+              labels: {
+                show: true,
+                name: {
+                  fontSize: '14px'
+                },
+                value: {
+                  fontSize: '12px'
+                },
+                total: {
+                  fontSize: '14px'
+                }
+              }
+            }
+          }
         }
       }
     }
