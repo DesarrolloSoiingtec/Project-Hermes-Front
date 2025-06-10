@@ -12,6 +12,17 @@
                   class="me-3"
                   @keyup.enter="list"
               />
+              <!-- 👉 Role Filter -->
+              <VSelect
+                  v-model="selectedRole"
+                  :items="[{ id: 'all', name: 'Todos' }, ...roles]"
+                  item-title="name"
+                  item-value="id"
+                  placeholder="Filtrar por rol"
+                  style="inline-size: 200px;"
+                  density="compact"
+                  @update:model-value="list"
+              />
               </div>
   
               <VSpacer />
@@ -24,6 +35,19 @@
                   >
                       Añadir
                   </VBtn>
+              </div>
+          </VCardText>
+
+          <!-- 👉 Total Records Row -->
+          <VCardText class="pt-0">
+              <div class="d-flex align-center">
+                  <VChip
+                      color="primary"
+                      size="small"
+                      label
+                  >
+                      Total de registros: {{ filteredTotal }}
+                  </VChip>
               </div>
           </VCardText>
 
@@ -162,7 +186,7 @@
 </template>
 
 <script setup>
-    import { ref, watch, onMounted } from 'vue';
+    import { ref, watch, onMounted, computed } from 'vue';
     import EditCredentialsDialog from '@/components/dialogs/settings/staff/EditCredentialsDialog.vue';
     // import data from '@/views/js/datatable'
     const data = ref([]);
@@ -228,6 +252,7 @@
     const isEditStaffDialogVisible = ref(false);
     const isDeleteStaffDialogVisible = ref(false);
     const isEditCredentialsDialogVisible = ref(false);
+    const selectedRole = ref(null);
 
     const list = async () => {
         isLoading.value = true;
@@ -236,7 +261,8 @@
         
         try {
             // Add API URL to a variable for easier debugging
-            const apiUrl = '/aB3dE-F1Gh2-IjK3L-MnOp4-QrSt5/staffs/list?search=' + (searchQuery.value ? searchQuery.value : '');
+            const apiUrl = '/aB3dE-F1Gh2-IjK3L-MnOp4-QrSt5/staffs/list?search=' + (searchQuery.value ? searchQuery.value : '') + 
+                          (selectedRole.value ? '&role=' + selectedRole.value : '');
             console.log('Fetching from API URL:', apiUrl);
             
             // Log de la petición GET
@@ -244,7 +270,8 @@
                 url: apiUrl,
                 método: 'GET',
                 parámetros: {
-                    search: searchQuery.value || 'sin filtro'
+                    search: searchQuery.value || 'sin filtro',
+                    role: selectedRole.value || 'todos los roles'
                 }
             });
             
@@ -314,10 +341,17 @@
             console.log('Datos recibidos de la API:', {
                 usuarios: resp.users.data,
                 roles: resp.roles,
+                rolSeleccionado: selectedRole.value,
                 totalRegistros: resp.users.data.length
             });
             
-            data.value = resp.users.data;
+            // Filtrar los datos según el rol seleccionado
+            if (selectedRole.value && selectedRole.value !== 'all') {
+                data.value = resp.users.data.filter(user => user.role_id === selectedRole.value);
+            } else {
+                data.value = resp.users.data;
+            }
+            
             roles.value = resp.roles;
         } catch (error) {
             console.error('Error fetching staff:', error);
@@ -411,6 +445,17 @@
                 console.error('Failed to copy error details: ', err);
             });
     }
+
+    // Añadir watch para selectedRole
+    watch(selectedRole, (newValue) => {
+        console.log('Rol seleccionado:', newValue);
+        list(); // Actualizar la lista cuando cambie el rol
+    });
+
+    // Añadir computed para el total filtrado
+    const filteredTotal = computed(() => {
+        return data.value.length;
+    });
 </script>
 
 <style scoped>
