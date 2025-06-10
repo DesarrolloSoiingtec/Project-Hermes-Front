@@ -617,12 +617,15 @@ onMounted(() => {
           </div>
         </VForm>
 
-        <!-- Formulario para Médicos (vacío por ahora) -->
+        <!-- Formulario para Médicos -->
         <VForm v-else-if="selectedUserType === 'medicos'" @submit.prevent>
           <VRow>
             <VCol cols="12">
               <div>
-                <UsersStaffAsistencial />
+                <UsersStaffAsistencial 
+                  @update:isDialogVisible="dialogVisibleUpdate"
+                  @success="() => { emit('addUser'); dialogVisibleUpdate(false); }"
+                />
               </div>
             </VCol>
           </VRow>

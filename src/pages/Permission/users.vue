@@ -330,8 +330,11 @@
         }
     }
 
-    const addUser = (newUser) => {
-        data.value.unshift(newUser);
+    const addUser = () => {
+        // Recargar la lista completa
+        list();
+        // Cerrar el diálogo
+        isAddStaffDialogVisible.value = false;
     }
     const editUser = () => {
         list();

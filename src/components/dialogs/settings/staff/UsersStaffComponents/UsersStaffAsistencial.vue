@@ -1,16 +1,6 @@
 <!-- File: UsersStaffAsistencial.vue -->
 <template>
   <VForm @submit.prevent="store">
-    <!-- Alerta personalizada -->
-    <VSnackbar v-model="snackbar.show" :color="snackbar.color" :timeout="snackbar.timeout" location="top">
-      {{ snackbar.text }}
-      <template v-slot:actions>
-        <VBtn variant="text" @click="snackbar.show = false">
-          Cerrar
-        </VBtn>
-      </template>
-    </VSnackbar>
-    
     <!-- Indicador de pasos -->
     <div class="steps-indicator mb-6">
       <div class="step-progress">
@@ -48,15 +38,19 @@
         <!-- Campos para nombre y apellidos -->
         <VCol cols="12" md="6">
           <VTextField 
-            label="Nombre *" 
+            label="Nombre"
             v-model="form.name" 
             placeholder="Ej: Rafael" 
             prepend-inner-icon="ri-user-line"
             density="comfortable" 
             variant="outlined" 
             :rules="[v => !!v || 'El nombre es obligatorio']"
-            class="mb-4" 
-          />
+            class="mb-4"
+          >
+            <template v-slot:label>
+              Nombre <span class="text-error">*</span>
+            </template>
+          </VTextField>
         </VCol>
         <VCol cols="12" md="6">
           <VTextField 
@@ -71,15 +65,19 @@
         </VCol>
         <VCol cols="12" md="6">
           <VTextField 
-            label="Apellido *" 
+            label="Apellido"
             v-model="form.lastname" 
             placeholder="Ej: Mendoza"
             prepend-inner-icon="ri-user-line" 
             density="comfortable" 
             variant="outlined" 
             :rules="[v => !!v || 'El apellido es obligatorio']"
-            class="mb-4" 
-          />
+            class="mb-4"
+          >
+            <template v-slot:label>
+              Apellido <span class="text-error">*</span>
+            </template>
+          </VTextField>
         </VCol>
         <VCol cols="12" md="6">
           <VTextField 
@@ -94,7 +92,7 @@
         </VCol>
         <VCol cols="12" md="4">
           <VTextField 
-            label="Teléfono *" 
+            label="Teléfono"
             type="number" 
             v-model="form.phone" 
             placeholder="Ej: 99999999"
@@ -102,14 +100,17 @@
             density="comfortable" 
             variant="outlined" 
             :rules="[v => !!v || 'El teléfono es obligatorio']"
-            class="mb-4" 
-          />
+            class="mb-4"
+          >
+            <template v-slot:label>
+              Teléfono <span class="text-error">*</span>
+            </template>
+          </VTextField>
         </VCol>
         <VCol cols="12" md="4">
           <VSelect 
             :items="type_documents" 
             v-model="form.type_document" 
-            label="Tipo de documento *"
             placeholder="Seleccionar tipo" 
             prepend-inner-icon="ri-file-list-line" 
             density="comfortable"
@@ -118,12 +119,16 @@
             item-title="name" 
             item-value="code" 
             :rules="[v => !!v || 'El tipo de documento es obligatorio']"
-            class="mb-4" 
-          />
+            class="mb-4"
+          >
+            <template v-slot:label>
+              Tipo de documento <span class="text-error">*</span>
+            </template>
+          </VSelect>
         </VCol>
         <VCol cols="12" md="4">
           <VTextField 
-            label="N° de documento *" 
+            label="N° de documento"
             type="number" 
             v-model="form.document_number" 
             placeholder="Ej: 12345678"
@@ -131,8 +136,12 @@
             density="comfortable" 
             variant="outlined" 
             :rules="[v => !!v || 'El número de documento es obligatorio']"
-            class="mb-4" 
-          />
+            class="mb-4"
+          >
+            <template v-slot:label>
+              N° de documento <span class="text-error">*</span>
+            </template>
+          </VTextField>
         </VCol>
       </VRow>
 
@@ -186,16 +195,38 @@
 
       <VRow>
         <VCol cols="12" md="6">
-          <VTextField v-model="form.email" label="Email" type="email" placeholder="usuario@email.com"
-            prepend-inner-icon="ri-mail-line" density="comfortable" variant="outlined" hide-details="auto"
-            class="mb-4" />
+          <VTextField 
+            v-model="form.email" 
+            type="email" 
+            placeholder="usuario@email.com"
+            prepend-inner-icon="ri-mail-line" 
+            density="comfortable" 
+            variant="outlined" 
+            hide-details="auto"
+            class="mb-4"
+          >
+            <template v-slot:label>
+              Email <span class="text-error">*</span>
+            </template>
+          </VTextField>
         </VCol>
         <VCol cols="12" md="6">
-          <VTextField v-model="form.password" label="Contraseña" placeholder="············"
-            :type="isPasswordVisible ? 'text' : 'password'" prepend-inner-icon="ri-lock-password-line"
+          <VTextField 
+            v-model="form.password" 
+            placeholder="············"
+            :type="isPasswordVisible ? 'text' : 'password'" 
+            prepend-inner-icon="ri-lock-password-line"
             :append-inner-icon="isPasswordVisible ? 'ri-eye-off-line' : 'ri-eye-line'"
-            @click:append-inner="togglePassword" density="comfortable" variant="outlined" hide-details="auto"
-            class="mb-4" />
+            @click:append-inner="togglePassword" 
+            density="comfortable" 
+            variant="outlined" 
+            hide-details="auto"
+            class="mb-4"
+          >
+            <template v-slot:label>
+              Contraseña <span class="text-error">*</span>
+            </template>
+          </VTextField>
         </VCol>
       </VRow>
 
@@ -331,6 +362,20 @@
             </div>
           </VAlert>
         </VCol>
+
+        <!-- Alerta de estado (éxito/error) -->
+        <VCol v-if="alert.show" cols="12">
+          <VAlert
+            :color="alert.color"
+            :icon="alert.icon"
+            variant="tonal"
+            closable
+            class="mb-4"
+            @click:close="alert.show = false"
+          >
+            {{ alert.text }}
+          </VAlert>
+        </VCol>
       </VRow>
     </div>
     <!-- Botones de navegación -->
@@ -364,20 +409,13 @@ const medicalImagePreview = ref(null);
 const medicalImageFile = ref(null);
 const medicalSpecialties = ref([]);
 
-// Configuración para la alerta personalizada
-const snackbar = ref({
+// Configuración para la alerta
+const alert = ref({
   show: false,
   text: '',
-  color: 'error',
-  timeout: 3000
+  color: 'success',
+  icon: 'ri-checkbox-circle-line'
 });
-
-// Función para mostrar alertas personalizadas
-const showAlert = (message, color = 'error') => {
-  snackbar.value.text = message;
-  snackbar.value.color = color;
-  snackbar.value.show = true;
-};
 
 const form = ref({
   name: '',
@@ -414,6 +452,8 @@ const medicalImages = ref([]);
 const medicalImagesPreviews = ref([]);
 const medicalImagesFiles = ref([]);
 const menuMedicalImages = ref(false);
+
+const emit = defineEmits(['update:isDialogVisible', 'addUser', 'success']);
 
 const initRoles = async () => {
   try {
@@ -580,7 +620,8 @@ const loadFile = (event) => {
   if (!file?.type.startsWith("image")) {
     FILE_AVATAR.value = null;
     IMAGEN_PREVIZUALIZA.value = null;
-    alert("Solo se permiten archivos de tipo imagen");
+    alert.value.text = "Solo se permiten archivos de tipo imagen";
+    alert.value.show = true;
     return;
   }
   FILE_AVATAR.value = file;
@@ -602,7 +643,8 @@ const handleMedicalImage = (event) => {
     medicalImage.value = null;
     medicalImageFile.value = null;
     medicalImagePreview.value = null;
-    alert("Solo se permiten archivos de tipo imagen");
+    alert.value.text = "Solo se permiten archivos de tipo imagen";
+    alert.value.show = true;
     return;
   }
 
@@ -631,7 +673,8 @@ const validateFirstStep = () => {
   
   for (const { field, msg } of required) {
     if (!form.value[field]) {
-      showAlert(msg);
+      alert.value.text = msg;
+      alert.value.show = true;
       return false;
     }
   }
@@ -647,7 +690,8 @@ const validateSecondStep = () => {
   
   for (const { field, msg } of required) {
     if (!form.value[field]) {
-      showAlert(msg);
+      alert.value.text = msg;
+      alert.value.show = true;
       return false;
     }
   }
@@ -659,6 +703,59 @@ const nextStep = () => {
   if (currentStep.value === 1 && !validateFirstStep()) return;
   if (currentStep.value === 2 && !validateSecondStep()) return;
   if (currentStep.value < totalSteps.value) currentStep.value++;
+};
+
+// Función para retroceder al paso anterior
+const prevStep = () => {
+  if (currentStep.value > 1) currentStep.value--;
+};
+
+// Función para mostrar alertas
+const showAlert = (message, type = 'success') => {
+  alert.value.text = message;
+  alert.value.show = true;
+  
+  if (type === 'success') {
+    alert.value.color = 'success';
+    alert.value.icon = 'ri-checkbox-circle-line';
+  } else if (type === 'error') {
+    alert.value.color = 'error';
+    alert.value.icon = 'ri-error-warning-line';
+  } else if (type === 'info') {
+    alert.value.color = 'info';
+    alert.value.icon = 'ri-information-line';
+  }
+};
+
+// Función para resetear el formulario
+const resetForm = () => {
+  form.value = {
+    name: '',
+    lastname: '',
+    second_name: '',
+    second_lastname: '',
+    email: '',
+    phone: '',
+    type_document: '',
+    document_number: '',
+    birthday: '',
+    gender: '',
+    role_id: '',
+    password: '',
+    medical_registration: '',
+    medical_specialty: []
+  };
+  
+  // Resetear imágenes
+  medicalImageFile.value = null;
+  medicalImagePreview.value = null;
+  medicalImage.value = null;
+  menuMedicalImages.value = false;
+  IMAGEN_PREVIZUALIZA.value = null;
+  FILE_AVATAR.value = null;
+  
+  // Resetear paso actual
+  currentStep.value = 1;
 };
 
 // Modificar la función store para validar el último paso y usar alertas personalizadas
@@ -708,7 +805,14 @@ const store = async () => {
     // Mostrar mensaje de éxito
     showAlert('Usuario guardado correctamente', 'success');
     
-    // Aquí puedes agregar código para redireccionar o limpiar el formulario
+    // Limpiar el formulario y resetear estados
+    resetForm();
+
+    // Emitir eventos para cerrar el modal y actualizar la lista
+    setTimeout(() => {
+      emit('success'); // Este evento lo usaremos para actualizar la tabla
+      emit('update:isDialogVisible', false);
+    }, 1500);
     
   } catch (error) {
     console.error('Error al guardar usuario:', error);
