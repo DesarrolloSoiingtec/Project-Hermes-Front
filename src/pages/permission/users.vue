@@ -1,12 +1,12 @@
 <template>
   <div>
-      <VCard title="Staffs">
+      <VCard title="Administrar usuarios">
           <VCardText class="d-flex flex-wrap gap-4">
               <div class="d-flex align-center">
               <!-- 👉 Search  -->
               <VTextField
                   v-model="searchQuery"
-                  placeholder="Search Staff"
+                  placeholder="Buscar usuario"
                   style="inline-size: 300px;"
                   density="compact"
                   class="me-3"
