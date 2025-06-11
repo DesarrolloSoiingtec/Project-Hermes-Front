@@ -1,6 +1,6 @@
 <template>
   <div>
-      <VCard title="Usuarios">
+      <VCard title="Administrar usuarios">
           <VCardText class="d-flex flex-wrap gap-4">
               <div class="d-flex align-center">
               <!-- 👉 Search  -->
