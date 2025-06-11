@@ -1,9 +1,9 @@
 <template>
   <div>
-      <VCard title="Usuarios">
+      <VCard title="Staffs">
           <VCardText class="d-flex flex-wrap gap-4">
               <div class="d-flex align-center">
-              <!-- ðŸ‘‰ Search  -->
+              <!-- ?? Search  -->
               <VTextField
                   v-model="searchQuery"
                   placeholder="Buscar usuario"
@@ -12,7 +12,7 @@
                   class="me-3"
                   @keyup.enter="list"
               />
-              <!-- ðŸ‘‰ Role Filter -->
+              <!-- ?? Role Filter -->
               <VSelect
                   v-model="selectedRole"
                   :items="[{ id: 'all', name: 'Todos' }, ...roles]"
@@ -33,12 +33,12 @@
                       prepend-icon="ri-add-line"
                       @click="isAddStaffDialogVisible = !isAddStaffDialogVisible"
                   >
-                      AÃ±adir
+                      Añadir
                   </VBtn>
               </div>
           </VCardText>
 
-          <!-- ðŸ‘‰ Total Records Row -->
+          <!-- ?? Total Records Row -->
           <VCardText class="pt-0">
               <div class="d-flex align-center">
                   <VChip
@@ -54,8 +54,8 @@
           <!-- Add error message display with improved guidance -->
           <VAlert v-if="errorMessage" type="error" class="mb-4 mx-4">
               <p class="mb-2"><strong>{{ errorMessage }}</strong></p>
-              <p v-if="errorMessage.includes('Error de configuraciÃ³n')" class="mb-2">
-                  Este es un problema tÃ©cnico que requiere atenciÃ³n del equipo de desarrollo. 
+              <p v-if="errorMessage.includes('Error de configuración')" class="mb-2">
+                  Este es un problema técnico que requiere atención del equipo de desarrollo. 
                   Por favor, informe este problema al administrador del sistema.
               </p>
               <VExpansionPanels v-if="errorDetails" variant="accordion">
@@ -71,7 +71,7 @@
                           Reintentar
                       </VBtn>
                       <VBtn 
-                          v-if="errorMessage.includes('Error de configuraciÃ³n')"
+                          v-if="errorMessage.includes('Error de configuración')"
                           size="small" 
                           color="info" 
                           variant="text" 
@@ -194,13 +194,13 @@
     const errorMessage = ref('');
     const errorDetails = ref('');
 
-    // secciÃ³n para validad si el usuario tiene permiso de crear un nuevo registro
+    // sección para validad si el usuario tiene permiso de crear un nuevo registro
     const user = JSON.parse(localStorage.getItem("user") || "{}");
     const userPermissions = user.permissions || [];
 
-    const canCreateUser = userPermissions.includes("create_user"); // ðŸ”¹ Verifica si el usuario puede crear
-    const canEditUser = userPermissions.includes("edit_user"); // ðŸ”¹ Verifica si el usuario puede editar
-    const canDeleteUser = userPermissions.includes("delete_user"); // ðŸ”¹ Verifica si el usuario puede eliminar
+    const canCreateUser = userPermissions.includes("create_user"); // ?? Verifica si el usuario puede crear
+    const canEditUser = userPermissions.includes("edit_user"); // ?? Verifica si el usuario puede editar
+    const canDeleteUser = userPermissions.includes("delete_user"); // ?? Verifica si el usuario puede eliminar
 
     const headers = [
         {
@@ -265,11 +265,11 @@
                           (selectedRole.value ? '&role=' + selectedRole.value : '');
             console.log('Fetching from API URL:', apiUrl);
             
-            // Log de la peticiÃ³n GET
-            console.log('Iniciando peticiÃ³n GET para obtener usuarios:', {
+            // Log de la petición GET
+            console.log('Iniciando petición GET para obtener usuarios:', {
                 url: apiUrl,
-                mÃ©todo: 'GET',
-                parÃ¡metros: {
+                método: 'GET',
+                parámetros: {
                     search: searchQuery.value || 'sin filtro',
                     role: selectedRole.value || 'todos los roles'
                 }
@@ -299,7 +299,7 @@
                             
                             // Check for common Laravel error patterns
                             if (response._data.includes('{closure}()') && response._data.includes('Illuminate\\Support\\Facades\\Request')) {
-                                errorMessage.value = 'Error de configuraciÃ³n en el servidor';
+                                errorMessage.value = 'Error de configuración en el servidor';
                                 return;
                             }
                             
@@ -313,7 +313,7 @@
                                 if (fileMatch && fileMatch[1]) {
                                     let errorInfo = 'Archivo: ' + fileMatch[1].trim();
                                     if (lineMatch && lineMatch[1]) {
-                                        errorInfo += ' en lÃ­nea ' + lineMatch[1];
+                                        errorInfo += ' en línea ' + lineMatch[1];
                                     }
                                     errorDetails.value = errorInfo + '\n\n' + errorDetails.value;
                                 }
@@ -345,7 +345,7 @@
                 totalRegistros: resp.users.data.length
             });
             
-            // Filtrar los datos segÃºn el rol seleccionado
+            // Filtrar los datos según el rol seleccionado
             if (selectedRole.value && selectedRole.value !== 'all') {
                 data.value = resp.users.data.filter(user => user.role_id === selectedRole.value);
             } else {
@@ -356,7 +356,7 @@
         } catch (error) {
             console.error('Error fetching staff:', error);
             
-            errorMessage.value = 'Error de conexiÃ³n con el servidor';
+            errorMessage.value = 'Error de conexión con el servidor';
             errorDetails.value = `Error: ${error.message || 'Error desconocido'}\n\n`;
             
             // Add API server status check
@@ -368,12 +368,12 @@
                 });
                 
                 if (!serverStatus.ok) {
-                    errorMessage.value = 'El servidor API no estÃ¡ respondiendo correctamente';
+                    errorMessage.value = 'El servidor API no está respondiendo correctamente';
                     errorDetails.value += 'Estado del servidor: ' + serverStatus.status + ' ' + serverStatus.statusText;
                 }
             } catch (serverCheckError) {
                 errorMessage.value = 'No se puede conectar al servidor API';
-                errorDetails.value += 'Detalles: El servidor en http://127.0.0.1:2500 no estÃ¡ disponible o no responde.';
+                errorDetails.value += 'Detalles: El servidor en http://127.0.0.1:2500 no está disponible o no responde.';
             }
         } finally {
             isLoading.value = false;
@@ -383,7 +383,7 @@
     const addUser = () => {
         // Recargar la lista completa
         list();
-        // Cerrar el diÃ¡logo
+        // Cerrar el diálogo
         isAddStaffDialogVisible.value = false;
     }
     const editUser = () => {
@@ -446,13 +446,13 @@
             });
     }
 
-    // AÃ±adir watch para selectedRole
+    // Añadir watch para selectedRole
     watch(selectedRole, (newValue) => {
         console.log('Rol seleccionado:', newValue);
         list(); // Actualizar la lista cuando cambie el rol
     });
 
-    // AÃ±adir computed para el total filtrado
+    // Añadir computed para el total filtrado
     const filteredTotal = computed(() => {
         return data.value.length;
     });
