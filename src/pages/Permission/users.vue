@@ -6,7 +6,7 @@
               <!-- 👉 Search  -->
               <VTextField
                   v-model="searchQuery"
-                  placeholder="Search Staff"
+                  placeholder="Buscar usuario"
                   style="inline-size: 300px;"
                   density="compact"
                   class="me-3"
