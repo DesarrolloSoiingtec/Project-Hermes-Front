@@ -71,6 +71,5 @@ declare module 'vue' {
     TiptapEditor: typeof import('./src/@core/components/TiptapEditor.vue')['default']
     UsersStaffAsistencial: typeof import('./src/components/dialogs/settings/staff/UsersStaffComponents/UsersStaffAsistencial.vue')['default']
     UsersStaffDialog: typeof import('./src/components/dialogs/settings/staff/UsersStaffDialog.vue')['default']
-    VueApexCharts: typeof import('vue3-apexcharts')['default']
   }
 }

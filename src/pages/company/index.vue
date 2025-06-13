@@ -3,7 +3,7 @@
     <VCard title="Datos de la Empresa">
       <VCardText>
         <div class="form-container">
-          <VForm @submit.prevent="saveCompany">
+          <VForm @submit.prevent="saveCompany" ref="form">
             <!-- Información Básica -->
             <section class="form-section">
               <div class="section-header">
@@ -20,6 +20,7 @@
                     placeholder="Ej: Empresa XYZ"
                     variant="outlined"
                     density="comfortable"
+                    :rules="[v => !!v || 'El nombre comercial es requerido']"
                     required
                   />
                 </VCol>
@@ -30,6 +31,7 @@
                     placeholder="Ej: Sociedad Limitada XYZ"
                     variant="outlined"
                     density="comfortable"
+                    :rules="[v => !!v || 'La razón social es requerida']"
                     required
                   />
                 </VCol>
@@ -41,6 +43,7 @@
                     placeholder="Ej: 123456789"
                     variant="outlined"
                     density="comfortable"
+                    :rules="[v => !!v || 'El NIT es requerido']"
                     required
                   />
                 </VCol>
@@ -412,11 +415,11 @@ const company = reactive({
   department: '',
   postal_code: '',
   phone: '',
-  prefix_phone: '',
+  prefix_phone: null,
   email: '',
   website: '',
   user_contact_phone: '',
-  user_prefix_phone: '',
+  user_prefix_phone: null,
   user_contact_email: '',
   registration_number: '',
   remarks: '',
@@ -435,9 +438,8 @@ const companyDocuments = ref([]);
 // Se activa mentras se realizan las peticiones a la API
 const isLoading = ref(false);
 // Se utiliza para almacenar una referencia al componente, que indica el estado de carga. 
-// Inicialmente se establece en null hasta que se asigne la instancia correspondiente, 
-// ya sea a través de una referencia del DOM o mediante un componente hijo.
 const loadingIndicator = ref(null);
+const form = ref(null);
 
 // Variables para gestionar las actividades económicas (Arreglos)
 const economicActivitiesSelections = ref([null]);
@@ -787,29 +789,37 @@ const fetchPrefix = async () => {
 // Función para guardar los datos de la empresa
 const saveCompany = async () => {
   try {
+    // Validar el formulario antes de enviar
+    const { valid } = await form.value.validate();
+    
+    if (!valid) {
+      showWarning('Por favor, complete todos los campos requeridos');
+      return;
+    }
+
     // Activar indicador de carga
     isLoading.value = true;
     
     // Preparar los datos para enviar
-    // Convertir las actividades económicas seleccionadas a un formato adecuado para el backend
-    const selectedActivities = economicActivitiesSelections.value
-      .filter(selection => selection !== null)
-      .map(selection => selection);
-    
-    // Asignar las actividades económicas al objeto company
-    company.economic_activities = selectedActivities;
+    const companyData = {
+      ...company,
+      economic_activities: economicActivitiesSelections.value
+        .filter(selection => selection !== null)
+        .map(selection => selection),
+      prefix_phone: company.prefix_phone?.code || '',
+      user_prefix_phone: company.user_prefix_phone?.code || ''
+    };
+
+    console.log('Datos a enviar:', companyData);
     
     // Realizar la petición POST a la API
     const response = await $api('/a1B2c3-D4e5F6-G7h8I9-J0k1L2-M3n4O5/create/company', {
       method: 'POST',
-      data: company
+      data: companyData
     });
     
     // Mostrar mensaje de éxito
     showSuccess('Empresa guardada correctamente');
-    
-    // Opcional: Resetear el formulario o redirigir a otra página
-    // resetForm();
     
   } catch (err) {
     // Manejar el error correctamente

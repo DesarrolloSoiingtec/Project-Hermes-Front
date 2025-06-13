@@ -230,4 +230,13 @@ export const PERMISOS = [
         }
       ]
     },
+    {
+      name: 'PQRS',
+      permisos: [
+        {
+            name: 'Listar',
+            permiso: 'view_comic_soon'
+        }
+      ]
+    }
 ]

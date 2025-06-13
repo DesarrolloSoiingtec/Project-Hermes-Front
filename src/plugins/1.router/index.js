@@ -44,9 +44,9 @@ const router = createRouter({
         // }
       },
       {
-        path: '/perfil',
+        path: '/profile',
         name: 'perfil',
-        component: () => import('@/pages/perfil/index.vue'),
+        component: () => import('@/pages/perfil/profile.vue'),
         meta: { permission: 'view_profile' } // Agregar permiso
     },
     // {
@@ -141,9 +141,21 @@ const router = createRouter({
       meta: { permission: 'view_siau_parameter' } // Agregar permiso
     },
     {
-      path: '/siau/reportes',
-      name: 'reportes',
-      component: () => import('@/pages/siau/reportes.vue'),
+      path: '/siau/reporte-siau',
+      name: 'reportes-siau',
+      component: () => import('@/pages/Reports/reportes-siau-table.vue'),
+      meta: { permission: 'view_siau_report' } // Agregar permiso
+    },
+    {
+      path: '/siau/reporte-siau-pqrs',
+      name: 'reportes-siau-pqrs',
+      component: () => import('@/pages/Reports/reportes-siau-pqrs.vue'),
+      meta: { permission: 'view_siau_report' } // Agregar permiso
+    },
+    {
+      path: '/siau/reporte-siau-graficos',
+      name: 'reportes-siau-graficos',
+      component: () => import('@/pages/Reports/reportes-siau-graficos.vue'),
       meta: { permission: 'view_siau_report' } // Agregar permiso
     },
     {
@@ -169,6 +181,12 @@ const router = createRouter({
       name: 'contratos',
       component: () => import('@/pages/apb/index.vue'),
       meta: { permission: 'view_apb' } // Agregar permiso
+    },
+    {
+      path: '/comic-soon',
+      name: 'comicsoon',
+      component: () => import('@/pages/comic-soon/index.vue'),
+      meta: { permission: 'view_comic_soon' } // Agregar permiso
     },
     ]].map(route => recursiveLayouts(route)),
   ],

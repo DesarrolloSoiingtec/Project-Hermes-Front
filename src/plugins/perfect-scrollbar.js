@@ -1,5 +1,7 @@
 import PerfectScrollbar from 'vue3-perfect-scrollbar'
 import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
+import { jsPDF } from 'jspdf'
+import autoTable from 'jspdf-autotable'
 
 // Monkey patch para hacer los event listeners pasivos
 const originalAddEventListener = EventTarget.prototype.addEventListener
@@ -41,4 +43,4 @@ export default function configurePerfectScrollbar(app) {
       useBothWheelAxes: false
     }
   })
-} 
+}

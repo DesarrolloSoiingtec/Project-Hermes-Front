@@ -8,7 +8,7 @@ const userProfileList = [
     type: 'navItem',
     icon: 'ri-user-line',
     title: 'Perfil',
-    href: '/perfil',
+    href: '/profile',
   },
   {
     type: 'navItem',

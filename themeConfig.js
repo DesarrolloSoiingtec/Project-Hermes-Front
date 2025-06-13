@@ -15,7 +15,7 @@ export const { themeConfig, layoutConfig } = defineThemeConfig({
 
     // Fixed logo implementation
     logo: h('img', { 
-      src: 'https://www.clinicamedyser.com.co/wp-content/uploads/2022/02/clinica-medyser.png',
+      src: '/MedyserLogo.png',
       alt: 'Medyser Logo',
       style: 'height: 45px;' 
     }),
