@@ -9,16 +9,17 @@
   
       <div class="content-container">
         <h1 class="title">CAPACITACIÓN PEDAGOGICA</h1>
-        <h2 class="subtitle">Pacientes</h2>
+        <h2 class="subtitle" style="color: #0099af;">Pacientes</h2>
   
         <div class="description-text">
           <p>
-            Bienvenido al sistema de recuperación de citas de Medyser. <br>
+            ¡Hola! Bienvenido al sistema de capacitación pedagógica para citas médicas de Medyser IPS SAS.<br>
             <br>
-            Has ingresado aquí debido a que no asististe a tu cita médica programada y no notificaste previamente a nuestra institución. En Medyser valoramos tu tiempo y el de todos nuestros usuarios; por eso, es importante mantener un compromiso mutuo para brindar una atención eficiente y oportuna. <br>
-            Para poder programar una nueva cita médica, es necesario que realices el siguiente curso breve seguido de un examen sencillo, con el objetivo de recordar la importancia de asistir puntualmente o avisar con anticipación cualquier novedad en tu cita. <br>
+            Sabemos que no pudo asistir a la cita médica y que no nos avisaste con tiempo. En Medyser entendemos que pueden surgir imprevistos, pero también es muy importante que podamos contar con tu compromiso. Así ayudamos a que otros pacientes también reciban atención a tiempo.<br>
             <br>
-            Agradecemos tu compromiso y comprensión. <br>
+            Para que puedas agendar una nueva cita, te invitamos a hacer un curso corto y un pequeño examen. Esto te ayudará a recordar por qué es tan importante asistir puntualmente o avisar con anticipación si no puedes venir.<br>
+            <br>
+            Gracias por tu comprensión y por seguir cuidando tu salud con nosotros. <br>
           </p>
         </div>
   

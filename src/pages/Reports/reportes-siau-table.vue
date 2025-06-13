@@ -64,7 +64,7 @@
               density="comfortable"
               size="small"
             >
-              Exportar Informe
+              Exportar Informe PDF
             </VBtn>
             <VBtn
               color="success"
