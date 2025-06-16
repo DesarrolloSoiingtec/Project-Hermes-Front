@@ -105,7 +105,7 @@
                   </VRow>
 
                   <!-- Detalles del curso seleccionado -->
-                  <VDialog v-model="isCourseDialogVisible" max-width="600" persistent>
+                  <VDialog v-model="isCourseDialogVisible" max-width="900" persistent>
                     <VCard class="rounded-lg">
                       <VCardText v-if="selectedCourse" class="pa-6 pt-4">
                         <div class="d-flex justify-space-between align-center mb-4">
@@ -126,23 +126,31 @@
                               {{ selectedCourse.training_course?.name || 'No disponible' }}
                             </h3>
                           </div>
-                          <p class="text-body-1 text-medium-emphasis">
-                            {{ selectedCourse.training_course?.description || 'Sin descripción' }}
-                          </p>
+                          <VExpansionPanels variant="accordion">
+                            <VExpansionPanel>
+                              <VExpansionPanelTitle>
+                                Descripción del curso
+                              </VExpansionPanelTitle>
+                              <VExpansionPanelText>
+                                <p class="text-body-1 text-medium-emphasis">
+                                  {{ selectedCourse.training_course?.description || 'Sin descripción' }}
+                                </p>
+                              </VExpansionPanelText>
+                            </VExpansionPanel>
+                          </VExpansionPanels>
                         </div>
 
                         <VDivider class="mb-4" />
 
                         <VRow class="row-gap-1">
-                          <VCol cols="12" md="6" class="mb-1 mt-3">
+                          <VCol cols="12" md="4" class="mb-1 mt-3">
                             <div class="d-flex align-center">
                               <VIcon icon="ri-calendar-event-line" color="primary" class="me-2" />
                               <p class="text-subtitle-1 font-weight-medium mb-0">Fecha de inasistencia:</p>
                             </div>
                             <p class="text-body-1 ms-6 mt-0">{{ formatDate(selectedCourse.date_appointment) }}</p>
                           </VCol>
-
-                          <VCol cols="12" md="6" class="mb-1">
+                          <VCol cols="12" md="4" class="mb-1 mt-3">
                             <div class="d-flex align-center">
                               <VIcon icon="ri-calendar-check-line" color="primary" class="me-2" />
                               <p class="text-subtitle-1 font-weight-medium mb-0">Fecha de Finalización:</p>
@@ -150,37 +158,58 @@
                             <p class="text-body-1 ms-6 mt-0">{{ selectedCourse.end_course ?
                               formatDate(selectedCourse.end_course) : 'No finalizado' }}</p>
                           </VCol>
-
-                          <VCol cols="12" md="6" class="mb-1">
-                            <div class="d-flex align-center">
-                              <VIcon icon="ri-medicine-bottle-line" color="primary" class="me-2" />
-                              <p class="text-subtitle-1 font-weight-medium mb-0">Especialidad:</p>
-                            </div>
-                            <p class="text-body-1 ms-6 mt-0">{{ getSpecialtyName(selectedCourse.specialty_id) }}</p>
-                          </VCol>
-
-                          <VCol cols="12" md="6" class="mb-1">
-                            <div class="d-flex align-center">
-                              <VIcon icon="ri-service-line" color="primary" class="me-2" />
-                              <p class="text-subtitle-1 font-weight-medium mb-0">Servicio:</p>
-                            </div>
-                            <p class="text-body-1 ms-6 mt-0">{{ getServiceName(selectedCourse.service_id) }}</p>
-                          </VCol>
-
-                          <VCol cols="12" md="6" class="mb-1">
+                          <VCol cols="12" md="4" class="mb-1 mt-3">
                             <div class="d-flex align-center">
                               <VIcon icon="ri-repeat-line" color="primary" class="me-2" />
                               <p class="text-subtitle-1 font-weight-medium mb-0">Intentos:</p>
                             </div>
                             <p class="text-body-1 ms-6 mt-0">{{ selectedCourse.attempts || '0' }}</p>
                           </VCol>
-
-                          <VCol cols="12" md="6" class="mb-1">
+                          <VCol cols="12" md="4" class="mb-1 mt-3">
+                            <div class="d-flex align-center">
+                              <VIcon icon="ri-medicine-bottle-line" color="primary" class="me-2" />
+                              <p class="text-subtitle-1 font-weight-medium mb-0">Especialidad:</p>
+                            </div>
+                            <p class="text-body-1 ms-6 mt-0">{{ getSpecialtyName(selectedCourse.specialty_id) }}</p>
+                          </VCol>
+                          <VCol cols="12" md="4" class="mb-1 mt-3">
+                            <div class="d-flex align-center">
+                              <VIcon icon="ri-service-line" color="primary" class="me-2" />
+                              <p class="text-subtitle-1 font-weight-medium mb-0">Servicio:</p>
+                            </div>
+                            <p class="text-body-1 ms-6 mt-0">{{ getServiceName(selectedCourse.service_id) }}</p>
+                          </VCol>
+                          <VCol cols="12" md="4" class="mb-1 mt-3">
                             <div class="d-flex align-center">
                               <VIcon icon="ri-file-list-3-line" color="primary" class="me-2" />
                               <p class="text-subtitle-1 font-weight-medium mb-0">Motivos:</p>
                             </div>
                             <p class="text-body-1 ms-6 mt-0">{{ getReasonName(selectedCourse.reason_absence_id) }}</p>
+                          </VCol>
+                          <VCol cols="12" md="4" class="mb-1 mt-3">
+                            <div class="d-flex align-center">
+                              <VIcon icon="ri-user-3-line" color="primary" class="me-2" />
+                              <p class="text-subtitle-1 font-weight-medium mb-0">Médico:</p>
+                            </div>
+                            <p class="text-body-1 ms-6 mt-0">
+                              {{ selectedCourse.medical_id || 'No especificado' }}
+                            </p>
+                          </VCol>
+                          <VCol cols="12" md="4" class="mb-1 mt-3">
+                            <div class="d-flex align-center">
+                              <VIcon icon="ri-hospital-line" color="primary" class="me-2" />
+                              <p class="text-subtitle-1 font-weight-medium mb-0">APB:</p>
+                            </div>
+                            <p class="text-body-1 ms-6 mt-0">{{ selectedCourse.apb || 'No especificado' }}</p>
+                          </VCol>
+                          <VCol cols="12" md="4" class="mb-1 mt-3">
+                            <div class="d-flex align-center">
+                              <VIcon icon="ri-hand-heart-line" color="primary" class="me-2" />
+                              <p class="text-subtitle-1 font-weight-medium mb-0">Convenio:</p>
+                            </div>
+                            <p class="text-body-1 ms-6 mt-0">
+                              {{ getAgreementName(selectedCourse.agreement_patient_id) }}
+                            </p>
                           </VCol>
 
                           <VCol cols="12" v-if="selectedCourse.description">
@@ -545,6 +574,17 @@ const getReasonName = (reasonId) => {
   return reason ? reason.name : `ID: ${reasonId}`;
 };
 
+// Variables reactivas para médicos y apbs
+const doctors = ref([]);
+const apbs = ref([]);
+
+// Función para obtener el nombre del médico por ID
+const getDoctorName = (id) => {
+  if (!id) return 'No especificado';
+  const doctor = doctors.value.find(d => d.id == id);
+  return doctor ? doctor.name : `ID: ${id}`;
+};
+
 // Fetch data with current parameters
 const fetchData = async () => {
   isLoading.value = true;
@@ -878,6 +918,32 @@ const getCourseStateText = (state) => {
 // Clean up cache on component unmount
 onMounted(() => {
   fetchData();
+  // Obtener médicos
+  $api('e8F7g6-H5i4J3-K2l1M0-N9o8P7-Q6r5S4/get/medical/nameFromUser', {
+    method: 'GET',
+    onResponseError({ response }) {
+      console.error('Error obteniendo médicos:', response);
+    }
+  }).then(response => {
+    if (Array.isArray(response)) {
+      doctors.value = response;
+    }
+  }).catch(err => {
+    console.error('Error obteniendo médicos:', err);
+  });
+  // Obtener APB por convenio
+  $api('a2B3c4-D5e6F7-G8h9I0-J1k2L3-M4n5O6/get/apb/fromAgreementUser',   {
+    method: 'GET',
+    onResponseError({ response }) {
+      console.error('Error obteniendo APB:', response);
+    }
+  }).then(response => {
+    if (response && response.success && Array.isArray(response.data)) {
+      apbs.value = response.data;
+    }
+  }).catch(err => {
+    console.error('Error obteniendo APB:', err);
+  });
 });
 
 // Clean up resources when component is unmounted
@@ -993,6 +1059,21 @@ const filteredQuestions = computed(() => {
 
   return items;
 });
+
+const agreementsApb = ref([]);
+
+const getAgreementName = (agreementId) => {
+  if (!agreementId) return 'No especificado';
+  const found = agreementsApb.value.find(a => a.agreement_id == agreementId);
+  return found ? found.agreement_name : ` ${agreementId}`;
+};
+
+const getApbName = (agreementId) => {
+  if (!agreementId) return 'No especificado';
+  const found = agreementsApb.value.find(a => a.agreement_id == agreementId);
+  return found ? found.apb_name : ` ${agreementId}`;
+};
+
 </script>
 <style scoped>
 /* Component styles go here */

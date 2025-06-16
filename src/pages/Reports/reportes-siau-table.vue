@@ -1,6 +1,19 @@
 <template>
     <div>
       <!-- Selector de rango de fechas -->
+      <div class="mb-4" style="display: flex; gap: 12px;">
+        <VBtn
+          v-for="btn in botones"
+          :key="btn.ruta"
+          :color="route.path === btn.ruta ? 'primary' : 'primary'"
+          :variant="route.path === btn.ruta ? 'tonal' : 'outlined'"
+          @click="router.push(btn.ruta)"
+        >
+          {{ btn.label }}
+        </VBtn>
+      </div>
+
+      <!-- Selector de rango de fechas -->
       <VCard class="mb-6">
         <VCardText>
           <div class="d-flex align-center flex-wrap gap-4">
@@ -53,9 +66,23 @@
 
       <!-- Nueva tarjeta con la tabla -->
       <VCard>
+        <VProgressLinear
+          v-if="cargandoDatos"
+          indeterminate
+          color="primary"
+          height="2"
+          class="mb-0"
+        />
+        <VProgressLinear
+          v-if="cargandoSedes"
+          indeterminate
+          color="primary"
+          height="2"
+          class="mb-0"
+        />
         <VCardText>
           <div class="d-flex justify-end mb-4 gap-2">
-            <VBtn
+            <!-- <VBtn
               color="error"
               prepend-icon="ri-file-pdf-2-line"
               :disabled="!tableData.length"
@@ -64,9 +91,24 @@
               density="comfortable"
               size="small"
             >
-              Exportar Informe PDF
-            </VBtn>
+            </VBtn> -->
             <VBtn
+              :loading="exportandoPDF"
+              :disabled="!tableData.length"
+              color="error"
+              icon="ri-file-pdf-2-line"
+              @click="exportarPDF"
+              size="small"
+            />
+            <VBtn
+              :loading="exportandoExcel"
+              :disabled="!tableData.length"
+              color="success"
+              icon="ri-file-excel-line"
+              @click="exportarExcel"
+              size="small"
+            />
+            <!-- <VBtn
               color="success"
               prepend-icon="ri-file-excel-line"
               :disabled="!tableData.length"
@@ -75,8 +117,7 @@
               density="comfortable"
               size="small"
             >
-              Exportar Excel
-            </VBtn>
+            </VBtn> -->
           </div>
           <VDataTable
             :headers="headers"
@@ -95,6 +136,7 @@ import { $api } from '@/utils/api';
 import * as XLSX from 'xlsx';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { useRoute, useRouter } from 'vue-router';
 
 // Definir el permiso necesario para visualizar la página
 definePage({
@@ -102,6 +144,15 @@ definePage({
     permission: 'view_siau_report'
   }
 });
+
+const route = useRoute();
+const router = useRouter();
+
+const botones = [
+  { label: 'Reporte General', ruta: '/siau/reporte-siau' },
+  { label: 'Reporte Detallado', ruta: '/siau/ruta-detallado' },
+  { label: 'Estadísticas', ruta: '/siau/reporte-siau-graficos' },
+];
 
 // Variables para el selector de fechas
 const fechaInicio = ref('');
@@ -161,9 +212,24 @@ const tableData = ref([]);
 
 // Función para formatear fecha a YYYY-MM-DD
 const formatearFecha = (fecha) => {
-  // Ajustamos la fecha para manejar la zona horaria
+  // Crear el objeto Date
   const d = new Date(fecha);
-  d.setMinutes(d.getMinutes() + d.getTimezoneOffset());
+
+  // Obtener la hora UTC y restar 5 horas para Bogotá (GMT-5)
+  d.setUTCHours(d.getUTCHours() - 5);
+
+  const year = d.getUTCFullYear();
+  const month = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  const hour = String(d.getUTCHours()).padStart(2, '0');
+  const minute = String(d.getUTCMinutes()).padStart(2, '0');
+  const second = String(d.getUTCSeconds()).padStart(2, '0');
+  return `${year}-${month}-${day} ${hour}:${minute}:${second}`;
+};
+
+// Función para formatear solo la fecha (sin hora)
+const formatearSoloFecha = (fecha) => {
+  const d = new Date(fecha);
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
@@ -176,8 +242,8 @@ const establecerFechasIniciales = () => {
   const hace7Dias = new Date(hoy);
   hace7Dias.setDate(hoy.getDate() - 7);
   
-  fechaInicio.value = formatearFecha(hace7Dias);
-  fechaFin.value = formatearFecha(hoy);
+  fechaInicio.value = formatearSoloFecha(hace7Dias);
+  fechaFin.value = formatearSoloFecha(hoy);
   fechasValidas.value = true;
 };
 
@@ -323,13 +389,14 @@ const exportarPDF = async () => {
     doc.addImage(logoBase64, 'JPEG', 14, 10, 64, 16); // ancho 32, alto 18
 
     // Datos de la empresa a la derecha del logo
-    doc.setFontSize(8); // Más pequeño
+    doc.setFontSize(6); // Más pequeño
     doc.setTextColor(120, 120, 120); // Gris claro
     doc.setFont('helvetica', 'bold');
-    doc.text('NIT. 900,262,463-5', 196, 17, { align: 'right' });
-    doc.text('R.S. MEDYSER IPS LTDA', 196, 20, { align: 'right' });
+    doc.text('NIT. 900,262,463-5', 196, 15, { align: 'right' });
+    doc.text('TEL. (607)6978555', 196, 18, { align: 'right' });
+    doc.text('MEDYSER IPS S.A.S.', 196, 21, { align: 'right' });
     doc.setFont('helvetica', 'normal');
-    doc.text('DIR. CRA. 35 # 38 - 10, B/MANGA', 196, 23, { align: 'right' });
+    doc.text('DIR. CRA. 35 # 38 - 10, B/MANGA', 196, 24, { align: 'right' });
     doc.setTextColor(68, 68, 68); // Restaurar color para el resto del documento
 
     // Línea divisoria fina y gris

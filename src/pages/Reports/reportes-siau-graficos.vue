@@ -1,5 +1,17 @@
 <template>
   <div>
+    <div class="mb-4" style="display: flex; gap: 12px;">
+    <VBtn
+      v-for="btn in botones"
+      :key="btn.ruta"
+      :color="route.path === btn.ruta ? 'primary' : 'primary'"
+      :variant="route.path === btn.ruta ? 'tonal' : 'outlined'"
+      @click="router.push(btn.ruta)"
+    >
+      {{ btn.label }}
+    </VBtn>
+  </div>
+
     <!-- Selector de rango de fechas -->
     <VCard class="mb-6">
       <VCardText>
@@ -41,6 +53,13 @@
 
     <!-- Primera gráfica (área) ocupa todo el ancho -->
     <VCard title="Índice de ejecución de capacitaciones" class="mb-6">
+      <VProgressLinear
+        v-if="cargandoArea"
+        indeterminate
+        color="primary"
+        height="2"
+        class="mb-0"
+      />
       <VCardText>
         <VueApexCharts
           type="area"
@@ -56,6 +75,13 @@
       <!-- Gráfica de dona (50% en pantallas medianas y grandes) -->
       <VCol cols="12" md="6">
         <VCard title="Capacitados por motivo" class="h-100">
+          <VProgressLinear
+            v-if="cargandoMotivos"
+            indeterminate
+            color="primary"
+            height="2"
+            class="mb-0"
+          />
           <VCardText>
             <!-- Select para mostrar los registros -->
             <VSelect
@@ -109,6 +135,13 @@
       <!-- Gráfica de barras (50% en pantallas medianas y grandes) -->
       <VCol cols="12" md="6">
         <VCard title="Capacitados por APB" class="h-100">
+          <VProgressLinear
+            v-if="cargandoAPB"
+            indeterminate
+            color="primary"
+            height="2"
+            class="mb-0"
+          />
           <VCardText class="pt-2">
             <VueApexCharts
               type="bar"
@@ -193,6 +226,7 @@ import { computed, ref, onMounted, nextTick, watch } from 'vue';
 import { useTheme } from 'vuetify';
 import { getAreaChartSplineConfig, getDonutChartConfig, getBarChartConfig } from '@core/libs/apex-chart/apexCharConfig';
 import VueApexCharts from 'vue3-apexcharts';
+import { useRoute, useRouter } from 'vue-router';
 
 // Definir el permiso necesario para visualizar la página
 definePage({
@@ -201,12 +235,24 @@ definePage({
   }
 });
 
+const route = useRoute();
+const router = useRouter();
+
+const botones = [
+  { label: 'Reporte General', ruta: '/siau/reporte-siau' },
+  { label: 'Reporte Detallado', ruta: '/siau/ruta-detallado' },
+  { label: 'Estadísticas', ruta: '/siau/reporte-siau-graficos' },
+];
+
 // Variables para el selector de fechas
 const fechaInicio = ref('');
 const fechaFin = ref('');
 const errorFechas = ref('');
 const fechasValidas = ref(false);
 const cargandoDatos = ref(false);
+const cargandoArea = ref(false)
+const cargandoMotivos = ref(false)
+const cargandoAPB = ref(false)
 
 // Paleta de colores definida
 const PALETA_COLORES = [
@@ -278,34 +324,49 @@ const cargarDatosIniciales = async () => {
     const fechaFinFormateada = formatearFecha(fechaFinAjustada);
 
     // Cargar datos para el gráfico de área
-    const responseArea = await $api('bd2159e5-244e-466e-8a20-a1b1c941eecf/siau/get/grap/info', {
-      method: 'GET',
-      params: {
-        fecha_inicio: fechaInicio.value,
-        fecha_fin: fechaFinFormateada
-      }
-    });
-    actualizarDatosGraficos(responseArea);
+    cargandoArea.value = true;
+    try {
+      const responseArea = await $api('bd2159e5-244e-466e-8a20-a1b1c941eecf/siau/get/grap/info', {
+        method: 'GET',
+        params: {
+          fecha_inicio: fechaInicio.value,
+          fecha_fin: fechaFinFormateada
+        }
+      });
+      actualizarDatosGraficos(responseArea);
+    } finally {
+      cargandoArea.value = false;
+    }
 
     // Cargar datos para el gráfico de motivos
-    const responseMotivos = await $api('bd2159e5-244e-466e-8a20-a1b1c941eecf/siau/get/reasons/grap/info', {
-      method: 'GET',
-      params: {
-        fecha_inicio: fechaInicio.value,
-        fecha_fin: fechaFinFormateada
-      }
-    });
-    actualizarDatosMotivos(responseMotivos);
+    cargandoMotivos.value = true;
+    try {
+      const responseMotivos = await $api('bd2159e5-244e-466e-8a20-a1b1c941eecf/siau/get/reasons/grap/info', {
+        method: 'GET',
+        params: {
+          fecha_inicio: fechaInicio.value,
+          fecha_fin: fechaFinFormateada
+        }
+      });
+      actualizarDatosMotivos(responseMotivos);
+    } finally {
+      cargandoMotivos.value = false;
+    }
 
     // Cargar datos para el gráfico de APB
-    const responseAPB = await $api('bd2159e5-244e-466e-8a20-a1b1c941eecf/siau/get/apb/agreement/grap/info', {
-      method: 'GET',
-      params: {
-        fecha_inicio: fechaInicio.value,
-        fecha_fin: fechaFinFormateada
-      }
-    });
-    actualizarDatosAPB(responseAPB);
+    cargandoAPB.value = true;
+    try {
+      const responseAPB = await $api('bd2159e5-244e-466e-8a20-a1b1c941eecf/siau/get/apb/agreement/grap/info', {
+        method: 'GET',
+        params: {
+          fecha_inicio: fechaInicio.value,
+          fecha_fin: fechaFinFormateada
+        }
+      });
+      actualizarDatosAPB(responseAPB);
+    } finally {
+      cargandoAPB.value = false;
+    }
 
   } catch (error) {
     console.error('Error al cargar datos iniciales:', error);
@@ -357,34 +418,49 @@ const aplicarRangoFechas = async () => {
     const fechaFinFormateada = formatearFecha(fechaFinAjustada);
     
     // Actualizar gráfico de área
-    const responseArea = await $api('bd2159e5-244e-466e-8a20-a1b1c941eecf/siau/get/grap/info', {
-      method: 'GET',
-      params: {
-        fecha_inicio: fechaInicio.value,
-        fecha_fin: fechaFinFormateada
-      }
-    });
-    actualizarDatosGraficos(responseArea);
+    cargandoArea.value = true;
+    try {
+      const responseArea = await $api('bd2159e5-244e-466e-8a20-a1b1c941eecf/siau/get/grap/info', {
+        method: 'GET',
+        params: {
+          fecha_inicio: fechaInicio.value,
+          fecha_fin: fechaFinFormateada
+        }
+      });
+      actualizarDatosGraficos(responseArea);
+    } finally {
+      cargandoArea.value = false;
+    }
 
     // Actualizar gráfico de motivos
-    const responseMotivos = await $api('bd2159e5-244e-466e-8a20-a1b1c941eecf/siau/get/reasons/grap/info', {
-      method: 'GET',
-      params: {
-        fecha_inicio: fechaInicio.value,
-        fecha_fin: fechaFinFormateada
-      }
-    });
-    actualizarDatosMotivos(responseMotivos);
+    cargandoMotivos.value = true;
+    try {
+      const responseMotivos = await $api('bd2159e5-244e-466e-8a20-a1b1c941eecf/siau/get/reasons/grap/info', {
+        method: 'GET',
+        params: {
+          fecha_inicio: fechaInicio.value,
+          fecha_fin: fechaFinFormateada
+        }
+      });
+      actualizarDatosMotivos(responseMotivos);
+    } finally {
+      cargandoMotivos.value = false;
+    }
 
     // Actualizar gráfico de APB
-    const responseAPB = await $api('bd2159e5-244e-466e-8a20-a1b1c941eecf/siau/get/apb/agreement/grap/info', {
-      method: 'GET',
-      params: {
-        fecha_inicio: fechaInicio.value,
-        fecha_fin: fechaFinFormateada
-      }
-    });
-    actualizarDatosAPB(responseAPB);
+    cargandoAPB.value = true;
+    try {
+      const responseAPB = await $api('bd2159e5-244e-466e-8a20-a1b1c941eecf/siau/get/apb/agreement/grap/info', {
+        method: 'GET',
+        params: {
+          fecha_inicio: fechaInicio.value,
+          fecha_fin: fechaFinFormateada
+        }
+      });
+      actualizarDatosAPB(responseAPB);
+    } finally {
+      cargandoAPB.value = false;
+    }
 
   } catch (error) {
     console.error('Error al obtener datos:', error);

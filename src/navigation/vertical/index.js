@@ -100,14 +100,8 @@ export default [
     icon: { icon: 'ri-folder-chart-fill' },
     children: [ // 🔹 El padre "configuración en este caso, solo se mostrará si alguno de sus hijos esta activo para el usuario"
       {
-        title: 'Reportes Siau',
+        title: 'Reportes Capacitación',
         to: { name: 'reportes-siau' },
-        icon: { icon: 'ri-circle-fill' },
-        permission: 'view_siau_report', // Necesita este permiso para acceder
-      },
-      {
-        title: 'Reportes Siau - Graficos',
-        to: { name: 'reportes-siau-graficos' },
         icon: { icon: 'ri-circle-fill' },
         permission: 'view_siau_report', // Necesita este permiso para acceder
       },
