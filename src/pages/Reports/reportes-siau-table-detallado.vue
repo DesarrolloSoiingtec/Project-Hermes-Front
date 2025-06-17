@@ -274,7 +274,7 @@ const exportarPDF = async () => {
       margin: { left: 14, right: 14, bottom: 20 },
       didDrawPage: function (data) {
         const pageHeight = doc.internal.pageSize.getHeight();
-        const marginBottom = 20;
+        const marginBottom = 35;
         const lineY = pageHeight - marginBottom;
 
         // Pie de página
@@ -315,7 +315,7 @@ const exportarPDF = async () => {
           doc.setFontSize(9);
           doc.setTextColor(120, 120, 120);
           const pageHeight = doc.internal.pageSize.getHeight();
-          const marginBottom = 20;
+          const marginBottom = 35;
           const lineY = pageHeight - marginBottom;
           doc.text(`Página ${i} de ${totalPages}`, 196, lineY + 6, { align: 'right' });
         }
@@ -553,4 +553,4 @@ onMounted(async () => {
   padding-top: 8px;
   padding-bottom: 8px;
 }
-</style> 
+</style>
