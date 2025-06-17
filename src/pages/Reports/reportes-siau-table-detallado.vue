@@ -271,11 +271,11 @@ const exportarPDF = async () => {
         fillColor: [8, 147, 168],
         textColor: 255
       },
-      margin: { left: 14, right: 14 },
+      margin: { left: 14, right: 14, bottom: 20 },
       didDrawPage: function (data) {
         const pageHeight = doc.internal.pageSize.getHeight();
-        const marginBottom = 10;
-        const lineY = pageHeight - marginBottom - 6;
+        const marginBottom = 20;
+        const lineY = pageHeight - marginBottom;
 
         // Pie de página
         let userInfo = '';
@@ -303,11 +303,23 @@ const exportarPDF = async () => {
         doc.setFont('helvetica', 'normal');
         doc.text(pieDePagina, 14, lineY - 3, { align: 'left', maxWidth: 180 });
 
-        const pageNumber = doc.internal.getCurrentPageInfo().pageNumber;
-        const pageCount = doc.internal.getNumberOfPages();
-        doc.text(`Página ${pageNumber} de ${pageCount}`, 196, lineY + 6, { align: 'right' });
+        // Eliminar esta línea que añade el número de página
+        // doc.text(`Página ${doc.internal.getCurrentPageInfo().pageNumber}`, 196, lineY + 6, { align: 'right' });
       }
     });
+
+    // Agregar total de páginas después de generar todas las páginas
+        const totalPages = doc.internal.getNumberOfPages();
+        for (let i = 1; i <= totalPages; i++) {
+          doc.setPage(i);
+          doc.setFontSize(9);
+          doc.setTextColor(120, 120, 120);
+          const pageHeight = doc.internal.pageSize.getHeight();
+          const marginBottom = 20;
+          const lineY = pageHeight - marginBottom;
+          doc.text(`Página ${i} de ${totalPages}`, 196, lineY + 6, { align: 'right' });
+        }
+
 
     doc.save(`Reporte_Servicios_${fechaInicio.value}_${fechaFin.value}.pdf`);
   } catch (error) {
