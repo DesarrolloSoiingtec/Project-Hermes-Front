@@ -113,7 +113,7 @@ import * as XLSX from 'xlsx';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
-// Añade esta variable de estado
+// AÃ±ade esta variable de estado
 const exportando = ref(false)
 const exportandoPDF = ref(false)
 
@@ -131,7 +131,7 @@ const exportarExcel = async () => {
     const wscols = servicioHeaders.map(() => ({ wch: 20 }))
     worksheet['!cols'] = wscols
 
-    // Crear libro y añadir la hoja
+    // Crear libro y aÃ±adir la hoja
     const workbook = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Servicios por paciente')
 
@@ -150,13 +150,197 @@ const exportarExcel = async () => {
   }
 }
 
-// Añade esta función para exportar a PDF
+// AÃ±ade esta función para exportar a PDF
+// const exportarPDF = async () => {
+//   if (!servicioItems.value.length) return;
+//
+//   exportandoPDF.value = true;
+//   try {
+//     const doc = new jsPDF();
+//
+//     // Función para convertir imagen URL a base64
+//     const getBase64FromUrl = async (url) => {
+//       return new Promise((resolve, reject) => {
+//         const img = new Image();
+//         img.crossOrigin = 'Anonymous';
+//         img.onload = () => {
+//           const canvas = document.createElement('canvas');
+//           canvas.width = img.width;
+//           canvas.height = img.height;
+//           const ctx = canvas.getContext('2d');
+//           ctx.drawImage(img, 0, 0);
+//           resolve(canvas.toDataURL('image/jpeg'));
+//         };
+//         img.onerror = (error) => reject(error);
+//         img.src = url;
+//       });
+//     };
+//
+//     // Carga la imagen local como base64
+//     const logoBase64 = await getBase64FromUrl('/images/svg/MedyserLogo.jpg');
+//     doc.addImage(logoBase64, 'JPEG', 14, 10, 64, 16);
+//
+//     // Datos de la empresa a la derecha del logo
+//     doc.setFontSize(6);
+//     doc.setTextColor(120, 120, 120);
+//     doc.setFont('helvetica', 'bold');
+//     doc.text('NIT. 900,262,463-5', 196, 15, { align: 'right' });
+//     doc.text('TEL. (607)6978555', 196, 18, { align: 'right' });
+//     doc.text('MEDYSER IPS S.A.S.', 196, 21, { align: 'right' });
+//     doc.setFont('helvetica', 'normal');
+//     doc.text('DIR. CRA. 35 # 38 - 10, B/MANGA', 196, 24, { align: 'right' });
+//     doc.setTextColor(68, 68, 68);
+//
+//     // Línea divisoria fina y gris
+//     doc.setDrawColor(211, 211, 211);
+//     doc.setLineWidth(0.5);
+//     doc.line(14, 30, 196, 30);
+//
+//     // Título centrado debajo de la línea
+//     doc.setFontSize(12);
+//     doc.setFont('helvetica', 'bold');
+//     doc.setTextColor(68, 68, 68);
+//     doc.text('INFORME DETALLADO DE SERVICIOS POR PACIENTE', 105, 38, { align: 'center' });
+//
+//     // Párrafo descriptivo debajo del título
+//     doc.setFontSize(8);
+//     doc.setFont('helvetica', 'normal');
+//     doc.setTextColor(120, 120, 120);
+//     const descripcion = 'Este informe detalla los servicios prestados a cada paciente, organizando los registros por paciente, documento, servicio (código CUPS y descripción), concepto de servicio y sede. Muestra de forma clara y cuantitativa la información completa de los servicios prestados, facilitando el seguimiento y análisis de la atención brindada a cada paciente. Su propósito es proporcionar información detallada para mejorar la trazabilidad de los servicios y optimizar la gestión de recursos.';
+//     const splitDescripcion = doc.splitTextToSize(descripcion, 182);
+//     const interlineado = 5;
+//     splitDescripcion.forEach((line, i) => {
+//       doc.text(line, 14, 44 + i * interlineado, { align: 'justify' });
+//     });
+//     doc.setTextColor(68, 68, 68);
+//
+//     // Reducir el espacio entre el párrafo y los datos generales
+//     let y = 44 + splitDescripcion.length * 5 + 4;
+//
+//     // Definir nombreSede
+//     const sedeObj = sedes.value.find(s => s.id === sedeSeleccionada.value);
+//     let nombreSede = '-';
+//     if (sedeSeleccionada.value === '%') {
+//       nombreSede = 'Todas';
+//     } else if (sedeObj) {
+//       nombreSede = sedeObj.name;
+//     }
+//
+//     // Unificar los datos en una sola línea y centrarla
+//     doc.setFont('helvetica', 'bold');
+//     const textoPeriodo = 'Periodo analizado:';
+//     const textoFechas = `Fecha inicial ${fechaInicio.value} y Fecha final ${fechaFin.value}`;
+//     const textoCompleto = `${textoPeriodo} ${textoFechas}`;
+//     doc.text(textoCompleto, 105, y, { align: 'center' });
+//     y += 2;
+//
+//     // Mostrar la cantidad de registros
+//     y += 6;
+//     doc.setFontSize(8);
+//     doc.setFont('helvetica', 'bold');
+//     doc.setTextColor(120, 120, 120);
+//     doc.text(`Servicios encontrados: ${servicioItems.value.length}`, 14, y);
+//     doc.setTextColor(120, 120, 120);
+//     y += 3;
+//
+//     // Tabla de datos con el nuevo formato
+//     const tableColumn = [
+//       'PACIENTE',
+//       'SERVICIO',
+//       'APB/CONVENIO',
+//       'SEDE'
+//     ];
+//
+//     const tableRows = servicioItems.value.map(item => [
+//       `${item.documento} ${item.paciente}`,
+//       `${item.cups} - ${item.descripcion}`,
+//       item.apb_convenio,
+//       item.sede
+//     ]);
+//
+//     autoTable(doc, {
+//       head: [tableColumn],
+//       body: tableRows,
+//       startY: y,
+//       theme: 'grid',
+//       styles: {
+//         fontSize: 8,
+//         cellPadding: 2,
+//         textColor: [68, 68, 68],
+//         font: 'helvetica',
+//       },
+//       headStyles: {
+//         fillColor: [8, 147, 168],
+//         textColor: 255
+//       },
+//       // Aumenta este valor para que la tabla respete el espacio del pie de página
+//       margin: { left: 14, right: 14, bottom: 25 },
+//       didDrawPage: function (data) {
+//         // No dibujamos nada en didDrawPage
+//       }
+//     });
+//
+//     // Después de generar todas las páginas, ajusta la posición del pie de página
+//     const totalPages = doc.internal.getNumberOfPages();
+//     for (let i = 1; i <= totalPages; i++) {
+//       doc.setPage(i);
+//       doc.setFontSize(9);
+//       doc.setTextColor(120, 120, 120);
+//       const pageHeight = doc.internal.pageSize.getHeight();
+//       // Reduce este valor para bajar la posición del pie de página
+//       const marginBottom = 15;
+//       const lineY = pageHeight - marginBottom;
+//
+//       // Añadir paginación en todas las páginas
+//       doc.text(`Página ${i} de ${totalPages}`, 196, lineY + 6, { align: 'right' });
+//
+//       // Añadir pie de página solo en la última página
+//       if (i === totalPages) {
+//         // Información de generación y usuario
+//         let userInfo = '';
+//         try {
+//           const user = JSON.parse(localStorage.getItem('user'));
+//           if (user) {
+//             userInfo = `Generado por: ${user.name || ''} ${user.lastname || ''}`;
+//           }
+//         } catch (e) {}
+//
+//         const formatearFecha = (fecha) => {
+//           const d = new Date(fecha);
+//           return d.toLocaleDateString('es-ES');
+//         };
+//
+//         const fechaGeneracion = `Fecha de generación: ${formatearFecha(new Date())}`;
+//         const pieDePagina = `${fechaGeneracion}   |   ${userInfo}`;
+//
+//         // Línea divisoria
+//         doc.setDrawColor(211, 211, 211);
+//         doc.setLineWidth(0.5);
+//         doc.line(14, lineY, 196, lineY);
+//
+//         doc.text(pieDePagina, 14, lineY - 3, { align: 'left', maxWidth: 180 });
+//       }
+//     }
+//
+//     doc.save(`Reporte_Servicios_${fechaInicio.value}_${fechaFin.value}.pdf`);
+//   } catch (error) {
+//     console.error('Error al exportar a PDF:', error);
+//   } finally {
+//     exportandoPDF.value = false;
+//   }
+// };
+
 const exportarPDF = async () => {
   if (!servicioItems.value.length) return;
 
   exportandoPDF.value = true;
   try {
-    const doc = new jsPDF();
+    // Crear documento en formato horizontal
+    const doc = new jsPDF({
+      orientation: 'landscape',
+      unit: 'mm',
+      format: 'a4'
+    });
 
     // Función para convertir imagen URL a base64
     const getBase64FromUrl = async (url) => {
@@ -180,34 +364,34 @@ const exportarPDF = async () => {
     const logoBase64 = await getBase64FromUrl('/images/svg/MedyserLogo.jpg');
     doc.addImage(logoBase64, 'JPEG', 14, 10, 64, 16);
 
-    // Datos de la empresa a la derecha del logo
+    // Datos de la empresa a la derecha del logo (ajustados para formato horizontal)
     doc.setFontSize(6);
     doc.setTextColor(120, 120, 120);
     doc.setFont('helvetica', 'bold');
-    doc.text('NIT. 900,262,463-5', 196, 15, { align: 'right' });
-    doc.text('TEL. (607)6978555', 196, 18, { align: 'right' });
-    doc.text('MEDYSER IPS S.A.S.', 196, 21, { align: 'right' });
+    doc.text('NIT. 900,262,463-5', 280, 15, { align: 'right' });
+    doc.text('TEL. (607)6978555', 280, 18, { align: 'right' });
+    doc.text('MEDYSER IPS S.A.S.', 280, 21, { align: 'right' });
     doc.setFont('helvetica', 'normal');
-    doc.text('DIR. CRA. 35 # 38 - 10, B/MANGA', 196, 24, { align: 'right' });
+    doc.text('DIR. CRA. 35 # 38 - 10, B/MANGA', 280, 24, { align: 'right' });
     doc.setTextColor(68, 68, 68);
 
     // Línea divisoria fina y gris
     doc.setDrawColor(211, 211, 211);
     doc.setLineWidth(0.5);
-    doc.line(14, 30, 196, 30);
+    doc.line(14, 30, 280, 30);
 
     // Título centrado debajo de la línea
     doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(68, 68, 68);
-    doc.text('INFORME DETALLADO DE SERVICIOS POR PACIENTE', 105, 38, { align: 'center' });
+    doc.text('INFORME DETALLADO DE SERVICIOS POR PACIENTE', 147, 38, { align: 'center' });
 
     // Párrafo descriptivo debajo del título
     doc.setFontSize(8);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(120, 120, 120);
     const descripcion = 'Este informe detalla los servicios prestados a cada paciente, organizando los registros por paciente, documento, servicio (código CUPS y descripción), concepto de servicio y sede. Muestra de forma clara y cuantitativa la información completa de los servicios prestados, facilitando el seguimiento y análisis de la atención brindada a cada paciente. Su propósito es proporcionar información detallada para mejorar la trazabilidad de los servicios y optimizar la gestión de recursos.';
-    const splitDescripcion = doc.splitTextToSize(descripcion, 182);
+    const splitDescripcion = doc.splitTextToSize(descripcion, 266);
     const interlineado = 5;
     splitDescripcion.forEach((line, i) => {
       doc.text(line, 14, 44 + i * interlineado, { align: 'justify' });
@@ -231,7 +415,7 @@ const exportarPDF = async () => {
     const textoPeriodo = 'Periodo analizado:';
     const textoFechas = `Fecha inicial ${fechaInicio.value} y Fecha final ${fechaFin.value}`;
     const textoCompleto = `${textoPeriodo} ${textoFechas}`;
-    doc.text(textoCompleto, 105, y, { align: 'center' });
+    doc.text(textoCompleto, 147, y, { align: 'center' });
     y += 2;
 
     // Mostrar la cantidad de registros
@@ -243,15 +427,17 @@ const exportarPDF = async () => {
     doc.setTextColor(120, 120, 120);
     y += 3;
 
-    // Tabla de datos
-    const tableColumn = servicioHeaders.map(header => header.title);
+    // Tabla de datos con el nuevo formato solicitado
+    const tableColumn = [
+      'PACIENTE',
+      'CUPS Y SERVICIO',
+      'APB/CONVENIO',
+      'SEDE'
+    ];
+
     const tableRows = servicioItems.value.map(item => [
-      item.paciente,
-      item.documento,
-      item.cups,
-      item.descripcion,
-      item.concepto_servicio,
-      item.cantidad,
+      `${item.documento} ${item.paciente}`,
+      `${item.cups} - ${item.descripcion}`,
       item.apb_convenio,
       item.sede
     ]);
@@ -271,13 +457,28 @@ const exportarPDF = async () => {
         fillColor: [8, 147, 168],
         textColor: 255
       },
-      margin: { left: 14, right: 14, bottom: 20 },
+      margin: { left: 14, right: 14, bottom: 25 },
       didDrawPage: function (data) {
-        const pageHeight = doc.internal.pageSize.getHeight();
-        const marginBottom = 35;
-        const lineY = pageHeight - marginBottom;
+        // No dibujamos nada en didDrawPage
+      }
+    });
 
-        // Pie de página
+    // Después de generar todas las páginas, ajusta la posición del pie de página
+    const totalPages = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= totalPages; i++) {
+      doc.setPage(i);
+      doc.setFontSize(9);
+      doc.setTextColor(120, 120, 120);
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const marginBottom = 15;
+      const lineY = pageHeight - marginBottom;
+
+      // Añadir paginación en todas las páginas
+      doc.text(`Página ${i} de ${totalPages}`, 280, lineY + 6, { align: 'right' });
+
+      // Añadir pie de página solo en la última página
+      if (i === totalPages) {
+        // Información de generación y usuario
         let userInfo = '';
         try {
           const user = JSON.parse(localStorage.getItem('user'));
@@ -294,36 +495,18 @@ const exportarPDF = async () => {
         const fechaGeneracion = `Fecha de generación: ${formatearFecha(new Date())}`;
         const pieDePagina = `${fechaGeneracion}   |   ${userInfo}`;
 
+        // Línea divisoria
         doc.setDrawColor(211, 211, 211);
         doc.setLineWidth(0.5);
-        doc.line(14, lineY, 196, lineY);
+        doc.line(14, lineY, 280, lineY);
 
-        doc.setFontSize(9);
-        doc.setTextColor(120, 120, 120);
-        doc.setFont('helvetica', 'normal');
-        doc.text(pieDePagina, 14, lineY - 3, { align: 'left', maxWidth: 180 });
-
-        // Eliminar esta línea que añade el número de página
-        // doc.text(`Página ${doc.internal.getCurrentPageInfo().pageNumber}`, 196, lineY + 6, { align: 'right' });
+        doc.text(pieDePagina, 14, lineY - 3, { align: 'left', maxWidth: 250 });
       }
-    });
-
-    // Agregar total de páginas después de generar todas las páginas
-        const totalPages = doc.internal.getNumberOfPages();
-        for (let i = 1; i <= totalPages; i++) {
-          doc.setPage(i);
-          doc.setFontSize(9);
-          doc.setTextColor(120, 120, 120);
-          const pageHeight = doc.internal.pageSize.getHeight();
-          const marginBottom = 35;
-          const lineY = pageHeight - marginBottom;
-          doc.text(`Página ${i} de ${totalPages}`, 196, lineY + 6, { align: 'right' });
-        }
-
+    }
 
     doc.save(`Reporte_Servicios_${fechaInicio.value}_${fechaFin.value}.pdf`);
   } catch (error) {
-    console.error('Error al exportar PDF:', error);
+    console.error('Error al exportar a PDF:', error);
   } finally {
     exportandoPDF.value = false;
   }
@@ -539,7 +722,7 @@ onMounted(async () => {
   try {
     establecerFechasIniciales();
     await obtenerSedes();
-    // No es necesario llamar a obtenerDatosTabla aquí,
+    // No es necesario llamar a obtenerDatosTabla aquÃ­,
     // ya que se llama dentro de obtenerSedes
   } catch (error) {
     console.error('Error durante la inicialización:', error);
