@@ -141,21 +141,27 @@ const router = createRouter({
       meta: { permission: 'view_siau_parameter' } // Agregar permiso
     },
     {
-      path: '/siau/reporte-siau',
+      path: '/siau/reporte-capacitados',
       name: 'reportes-siau',
       component: () => import('@/pages/Reports/reportes-siau-table.vue'),
+      meta: { permission: 'view_siau_report' } // Agregar permiso
+    },
+    {
+      path: '/siau/reporte-capacitados-detallado',
+      name: 'reportes-siau-detallado',
+      component: () => import('@/pages/Reports/reportes-siau-table-detallado.vue'),
+      meta: { permission: 'view_siau_report' } // Agregar permiso
+    },
+    {
+      path: '/siau/reporte-capacitados-graficos',
+      name: 'reportes-siau-graficos',
+      component: () => import('@/pages/Reports/reportes-siau-graficos.vue'),
       meta: { permission: 'view_siau_report' } // Agregar permiso
     },
     {
       path: '/siau/reporte-siau-pqrs',
       name: 'reportes-siau-pqrs',
       component: () => import('@/pages/Reports/reportes-siau-pqrs.vue'),
-      meta: { permission: 'view_siau_report' } // Agregar permiso
-    },
-    {
-      path: '/siau/reporte-siau-graficos',
-      name: 'reportes-siau-graficos',
-      component: () => import('@/pages/Reports/reportes-siau-graficos.vue'),
       meta: { permission: 'view_siau_report' } // Agregar permiso
     },
     {

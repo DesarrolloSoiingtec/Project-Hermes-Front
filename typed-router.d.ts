@@ -37,6 +37,7 @@ declare module 'vue-router/auto-routes' {
     'reports-reportes-siau-graficos': RouteRecordInfo<'reports-reportes-siau-graficos', '/Reports/reportes-siau-graficos', Record<never, never>, Record<never, never>>,
     'reports-reportes-siau-pqrs': RouteRecordInfo<'reports-reportes-siau-pqrs', '/Reports/reportes-siau-pqrs', Record<never, never>, Record<never, never>>,
     'reports-reportes-siau-table': RouteRecordInfo<'reports-reportes-siau-table', '/Reports/reportes-siau-table', Record<never, never>, Record<never, never>>,
+    'reports-reportes-siau-table-detallado': RouteRecordInfo<'reports-reportes-siau-table-detallado', '/Reports/reportes-siau-table-detallado', Record<never, never>, Record<never, never>>,
     'service': RouteRecordInfo<'service', '/service', Record<never, never>, Record<never, never>>,
     'siau-parametros': RouteRecordInfo<'siau-parametros', '/siau/parametros', Record<never, never>, Record<never, never>>,
     'siau-sancionados': RouteRecordInfo<'siau-sancionados', '/siau/sancionados', Record<never, never>, Record<never, never>>,

@@ -149,9 +149,9 @@ const route = useRoute();
 const router = useRouter();
 
 const botones = [
-  { label: 'Reporte General', ruta: '/siau/reporte-siau' },
-  { label: 'Reporte Detallado', ruta: '/siau/ruta-detallado' },
-  { label: 'Estadísticas', ruta: '/siau/reporte-siau-graficos' },
+  { label: 'Reporte General', ruta: '/siau/reporte-capacitados' },
+  { label: 'Reporte Detallado', ruta: '/siau/reporte-capacitados-detallado' },
+  { label: 'Estadísticas', ruta: '/siau/reporte-capacitados-graficos' },
 ];
 
 // Variables para el selector de fechas

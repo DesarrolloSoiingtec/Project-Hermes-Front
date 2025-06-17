@@ -88,8 +88,14 @@
                   <VRow v-if="item.trainingCourses && item.trainingCourses.length > 0">
                     <VCol cols="12">
                       <div class="d-flex flex-wrap gap-2">
-                        <VChip v-for="course in item.trainingCourses" :key="course.id" color="primary"
-                          variant="elevated" class="cursor-pointer" @click="showCourseDetails(course)">
+                        <VChip
+                          v-for="course in item.trainingCourses"
+                          :key="course.id"
+                          color="primary"
+                          variant="elevated"
+                          class="cursor-pointer"
+                          @click="showCourseDetails(course, item)"
+                        >
                           {{ course.training_course?.name || 'Curso #' + course.id }}
                         </VChip>
                       </div>
@@ -117,6 +123,16 @@
                           <VBtn icon variant="text" color="secondary" @click="isCourseDialogVisible = false">
                             <VIcon icon="ri-close-line" />
                           </VBtn>
+                        </div>
+
+                        <!-- Información del usuario -->
+                        <div class="mb-1">
+                          <div class="d-flex align-center">
+                            <VIcon icon="ri-user-3-line" color="primary" class="me-2" />
+                            <span class="text-subtitle-1 font-weight-medium">
+                              {{ selectedUser?.documentType || '' }} {{ selectedUser?.documentNumber || '' }} - {{ selectedUser?.fullName || 'Usuario no disponible' }}
+                            </span>
+                          </div>
                         </div>
 
                         <div class="mb-4">
@@ -329,34 +345,34 @@
         </VCardActions>
       </VCard>
     </VDialog>
+
+    <!-- Diálogo de confirmación para desvincular curso -->
+    <VDialog v-model="isUnlinkCourseDialogVisible" max-width="500px" persistent>
+      <VCard>
+        <VCardTitle class="text-center pa-4">
+          <VIcon icon="ri-question-line" color="primary" size="36" class="mb-2" />
+          <h3 class="text-h5 mb-0">Confirmación</h3>
+        </VCardTitle>
+
+        <VCardText class="text-center pb-4">
+          <p class="mb-0">¿Está seguro que desea desvincular este curso del usuario?</p>
+          <p v-if="selectedCourse && selectedCourse.training_course" class="font-weight-medium mt-2">
+            Se desvinculará el curso: {{ selectedCourse.training_course.name }}
+          </p>
+        </VCardText>
+
+        <VCardActions class="justify-center pa-4 pt-0">
+          <VBtn color="error" variant="text" @click="isUnlinkCourseDialogVisible = false">
+            Cancelar
+          </VBtn>
+
+          <VBtn color="primary" @click="confirmUnlinkCourse" :loading="isUnlinking">
+            Continuar
+          </VBtn>
+        </VCardActions>
+      </VCard>
+    </VDialog>
   </div>
-
-  <!-- Diálogo de confirmación para desvincular curso -->
-  <VDialog v-model="isUnlinkCourseDialogVisible" max-width="500px" persistent>
-    <VCard>
-      <VCardTitle class="text-center pa-4">
-        <VIcon icon="ri-question-line" color="primary" size="36" class="mb-2" />
-        <h3 class="text-h5 mb-0">Confirmación</h3>
-      </VCardTitle>
-
-      <VCardText class="text-center pb-4">
-        <p class="mb-0">¿Está seguro que desea desvincular este curso del usuario?</p>
-        <p v-if="selectedCourse && selectedCourse.training_course" class="font-weight-medium mt-2">
-          Se desvinculará el curso: {{ selectedCourse.training_course.name }}
-        </p>
-      </VCardText>
-
-      <VCardActions class="justify-center pa-4 pt-0">
-        <VBtn color="error" variant="text" @click="isUnlinkCourseDialogVisible = false">
-          Cancelar
-        </VBtn>
-
-        <VBtn color="primary" @click="confirmUnlinkCourse" :loading="isUnlinking">
-          Continuar
-        </VBtn>
-      </VCardActions>
-    </VCard>
-  </VDialog>
 </template>
 
 <script setup>
@@ -880,10 +896,12 @@ const formatGender = (gender) => {
 // Variables para el diálogo de detalles del curso
 const isCourseDialogVisible = ref(false);
 const selectedCourse = ref(null);
+const selectedUser = ref(null);
 
 // Función para mostrar los detalles del curso
-const showCourseDetails = (course) => {
+const showCourseDetails = (course, user) => {
   selectedCourse.value = course;
+  selectedUser.value = user;
   isCourseDialogVisible.value = true;
 };
 
@@ -1073,7 +1091,6 @@ const getApbName = (agreementId) => {
   const found = agreementsApb.value.find(a => a.agreement_id == agreementId);
   return found ? found.apb_name : ` ${agreementId}`;
 };
-
 </script>
 <style scoped>
 /* Component styles go here */
