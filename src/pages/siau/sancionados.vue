@@ -240,7 +240,11 @@
                         </VRow>
                       </VCardText>
                       <VCardActions class="pa-4 d-flex justify-end">
-                        <VBtn color="error" variant="tonal" prepend-icon="ri-delete-bin-6-line"
+                        <VBtn 
+                          v-if="canDeleteSanctioned"
+                          color="error" 
+                          variant="tonal" 
+                          prepend-icon="ri-delete-bin-6-line"
                           @click="handleUnlinkCourse">
                           Eliminar
                         </VBtn>

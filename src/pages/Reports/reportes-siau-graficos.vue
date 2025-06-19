@@ -154,6 +154,87 @@
       </VCol>
     </VRow>
 
+    <!-- Nueva fila para la gráfica Polar Area -->
+    <VRow>
+      <VCol cols="12" md="6">
+        <VCard>
+          <VCardTitle class="d-flex align-center justify-space-between">
+            <span>Capacitados por edad</span>
+            <div class="d-flex align-center gap-2">
+              <VBtn
+                size="small"
+                :color="mostrarTodas ? 'primary' : undefined"
+                variant="tonal"
+                @click="mostrarTodas = true; filtrarPorEdad()"
+              >
+                Por rango
+              </VBtn>
+              <VBtn
+                size="small"
+                :color="!mostrarTodas ? 'primary' : undefined"
+                variant="tonal"
+                @click="mostrarTodas = false; filtrarPorEdad()"
+              >
+                Por selección
+              </VBtn>
+            </div>
+          </VCardTitle>
+          <VCardText>
+            <VRow>
+              <VCol v-if="mostrarTodas" cols="12">
+                <div class="d-flex align-center gap-2 mb-4">
+                  <VTextField
+                    v-model="edadMinima"
+                    type="number"
+                    label="Edad mínima"
+                    min="0"
+                    max="120"
+                    density="compact"
+                    hide-details
+                    style="width: 100px"
+                    @update:model-value="filtrarPorEdad"
+                  ></VTextField>
+                  <span>-</span>
+                  <VTextField
+                    v-model="edadMaxima"
+                    type="number"
+                    label="Edad máxima"
+                    min="0"
+                    max="120"
+                    density="compact"
+                    hide-details
+                    style="width: 100px"
+                    @update:model-value="filtrarPorEdad"
+                  ></VTextField>
+                </div>
+              </VCol>
+              <VCol v-else cols="12">
+                <VSelect
+                  v-model="edadesSeleccionadas"
+                  :items="Object.keys(datosEdadCompletos || {})
+            .sort((a, b) => parseInt(a) - parseInt(b))
+            .map(edad => ({
+              title: `${edad} años (${datosEdadCompletos[edad]} registros)`,
+              value: edad
+            }))"
+                  label="Seleccionar edades específicas"
+                  multiple
+                  chips
+                  closable-chips
+                  density="comfortable"
+                  class="mb-4"
+                  @update:model-value="filtrarPorEdad"
+                ></VSelect>
+              </VCol>
+              <VCol cols="12">
+                <PolarAreaChart :chartData="polarAreaData" :chartOptions="polarAreaOptions" />
+              </VCol>
+            </VRow>
+          </VCardText>
+        </VCard>
+      </VCol>
+    </VRow>
+
     <!-- Modal para mostrar detalles del APB -->
     <VDialog
       v-model="isModalVisible"
@@ -219,6 +300,44 @@
       </VCard>
     </VDialog>
   </div>
+
+
+  <VDialog
+    v-model="edadDialogVisible"
+    max-width="600"
+    persistent
+  >
+    <VCard>
+      <VCardTitle class="d-flex justify-space-between align-center">
+        <span>Distribución por género: {{ edadSeleccionada }} años</span>
+        <VBtn
+          icon
+          variant="text"
+          @click="edadDialogVisible = false"
+        >
+          <VIcon>ri-close-line</VIcon>
+        </VBtn>
+      </VCardTitle>
+
+      <VCardText>
+        <VueApexCharts
+          type="bar"
+          height="300"
+          :options="generoChartConfig"
+          :series="generoSeries"
+        />
+      </VCardText>
+
+      <VCardActions class="justify-end">
+        <VBtn
+          color="primary"
+          @click="edadDialogVisible = false"
+        >
+          Cerrar
+        </VBtn>
+      </VCardActions>
+    </VCard>
+  </VDialog>
 </template>
 
 <script setup>
@@ -227,6 +346,9 @@ import { useTheme } from 'vuetify';
 import { getAreaChartSplineConfig, getDonutChartConfig, getBarChartConfig } from '@core/libs/apex-chart/apexCharConfig';
 import VueApexCharts from 'vue3-apexcharts';
 import { useRoute, useRouter } from 'vue-router';
+// Agregar importación del gráfico polar area
+import PolarAreaChart from '@core/libs/chartjs/components/PolarAreaChart.js';
+import { getPolarChartConfig } from '@core/libs/chartjs/chartjsConfig.js';
 
 // Definir el permiso necesario para visualizar la página
 definePage({
@@ -254,29 +376,14 @@ const cargandoArea = ref(false)
 const cargandoMotivos = ref(false)
 const cargandoAPB = ref(false)
 
+// Primero, añade estas variables ref en la parte superior junto con las demás refs
+const valores = ref([]);
+const porcentajes = ref([]);
+const total = ref(0);
+
 // Paleta de colores definida
 const PALETA_COLORES = [
   '#D82626', // Rojo
-  '#D85126', // Naranja rojizo
-  '#D87B26', // Naranja
-  '#D8A626', // Amarillo anaranjado
-  '#B5D826', // Lima
-  '#5FD826', // Verde lima
-  '#34D826', // Verde
-  '#26D842', // Verde esmeralda
-  '#26D86D', // Verde agua
-  '#26D898', // Turquesa claro
-  '#26D8C3', // Turquesa
-  '#26C3D8', // Celeste
-  '#2698D8', // Azul claro
-  '#266DD8', // Azul
-  '#2642D8', // Azul rey
-  '#5F26D8', // Violeta
-  '#8A26D8', // Púrpura
-  '#B526D8', // Magenta
-  '#D826D1', // Rosa fuerte
-  '#D8267B', // Rosa
-  '#D82651'  // Rosa rojizo
 ];
 
 // Función simplificada para obtener colores de la paleta
@@ -379,6 +486,7 @@ const cargarDatosIniciales = async () => {
 onMounted(() => {
   establecerFechasIniciales();
   cargarDatosIniciales();
+  cargarDatosEdad();
 });
 
 // Función para validar el rango de fechas
@@ -1121,14 +1229,125 @@ const obtenerColorMotivo = (index) => {
 };
 
 // Modificar la función actualizarDatosMotivos para actualizar los items del select
+// const actualizarDatosMotivos = (response) => {
+//   if (!response || !response.success || !response.data) {
+//     console.error('Respuesta inválida o sin datos para motivos');
+//     return;
+//   }
+//
+//   const data = response.data;
+//
+//   if (Array.isArray(data) && data.length > 0) {
+//     // Extraer nombres y valores
+//     const nombres = data.map(item => item.name || 'Sin nombre');
+//     const valores = data.map(item => Number(item.count) || 0);
+//
+//     // Actualizar items para el select
+//     motivosItems.value = nombres.map((nombre, index) => ({
+//       title: `${nombre.split(' - ')[0]} - ${valores[index]} registros`,
+//       value: index,
+//       index: index
+//     }));
+//
+//     // Calcular el total para los porcentajes
+//     const total = valores.reduce((a, b) => a + b, 0);
+//
+//     // Convertir los valores a porcentajes con un decimal
+//     const porcentajes = total > 0 ?
+//       valores.map(valor => Number(((valor / total) * 100).toFixed(1))) :
+//       valores.map(() => 0);
+//
+//     // Actualizar la configuración del gráfico de dona
+//     expenseRationChartConfig.value = {
+//       ...expenseRationChartConfig.value,
+//       labels: nombres.map(n => n.split(' - ')[0]),
+//       legend: {
+//         show: false // Ocultar la leyenda original
+//       },
+//       chart: {
+//         events: {
+//           dataPointSelection: function(event, chartContext, config) {
+//             selectedMotivo.value = config.dataPointIndex;
+//           }
+//         }
+//       },
+//       plotOptions: {
+//         pie: {
+//           donut: {
+//             size: '70%',
+//             labels: {
+//               show: true,
+//               name: {
+//                 show: true,
+//                 fontSize: '14px',
+//                 fontFamily: 'Helvetica, Arial, sans-serif',
+//                 fontWeight: 600
+//               },
+//               value: {
+//                 show: true,
+//                 fontSize: '14px',
+//                 fontFamily: 'Helvetica, Arial, sans-serif',
+//                 formatter: function(val, opts) {
+//                   const valor = valores[opts.dataPointIndex];
+//                   const porcentaje = porcentajes[opts.dataPointIndex];
+//                   return `${valor} (${porcentaje}%)`;
+//                 }
+//               },
+//               total: {
+//                 show: true,
+//                 label: 'Total',
+//                 fontSize: '16px',
+//                 formatter: function() {
+//                   return total + ' registros';
+//                 }
+//               }
+//             }
+//           }
+//         }
+//       },
+//       states: {
+//         normal: {
+//           filter: {
+//             type: 'none'
+//           }
+//         },
+//         hover: {
+//           filter: {
+//             type: 'lighten',
+//             value: 0.1
+//           }
+//         },
+//         active: {
+//           filter: {
+//             type: 'darken',
+//             value: 0.35
+//           }
+//         }
+//       },
+//       tooltip: {
+//         enabled: true,
+//         y: {
+//           formatter: function(val, opts) {
+//             const porcentaje = porcentajes[opts.dataPointIndex];
+//             return `${val} registros (${porcentaje}%)`;
+//           }
+//         }
+//       }
+//     };
+//
+//     // Actualizar los datos de la serie
+//     donutSeries.value = valores;
+//   }
+// };
+
 const actualizarDatosMotivos = (response) => {
   if (!response || !response.success || !response.data) {
-    console.error('Respuesta inválida o sin datos para motivos');
+    console.error('Respuesta invÃ¡lida o sin datos para motivos');
     return;
   }
 
   const data = response.data;
-  
+
   if (Array.isArray(data) && data.length > 0) {
     // Extraer nombres y valores
     const nombres = data.map(item => item.name || 'Sin nombre');
@@ -1143,13 +1362,13 @@ const actualizarDatosMotivos = (response) => {
 
     // Calcular el total para los porcentajes
     const total = valores.reduce((a, b) => a + b, 0);
-    
+
     // Convertir los valores a porcentajes con un decimal
-    const porcentajes = total > 0 ? 
-      valores.map(valor => Number(((valor / total) * 100).toFixed(1))) : 
+    const porcentajes = total > 0 ?
+      valores.map(valor => Number(((valor / total) * 100).toFixed(1))) :
       valores.map(() => 0);
 
-    // Actualizar la configuración del gráfico de dona
+    // Actualizar la configuraciÃ³n del grÃ¡fico de dona
     expenseRationChartConfig.value = {
       ...expenseRationChartConfig.value,
       labels: nombres.map(n => n.split(' - ')[0]),
@@ -1180,9 +1399,11 @@ const actualizarDatosMotivos = (response) => {
                 fontSize: '14px',
                 fontFamily: 'Helvetica, Arial, sans-serif',
                 formatter: function(val, opts) {
-                  const valor = valores[opts.dataPointIndex];
-                  const porcentaje = porcentajes[opts.dataPointIndex];
-                  return `${valor} (${porcentaje}%)`;
+                  // Acceder al nombre del segmento seleccionado
+                  const index = opts.dataPointIndex;
+                  const nombre = opts.w.globals.labels[index];
+                  // Solo devolver el nombre sin valores ni porcentajes
+                  return nombre;
                 }
               },
               total: {
@@ -1232,6 +1453,7 @@ const actualizarDatosMotivos = (response) => {
   }
 };
 
+
 // Observar cambios en selectedMotivo para actualizar el gráfico
 watch(selectedMotivo, (newValue) => {
   if (typeof newValue === 'number') {
@@ -1245,10 +1467,263 @@ watch(selectedMotivo, (newValue) => {
     }
   }
 });
+
+// --- Configuración y datos para el gráfico Polar Area ---
+const theme = useTheme();
+const themeColors = theme.current.value;
+
+const polarAreaData = ref({
+  labels: ['África', 'Asia', 'Europa', 'América', 'Antártida', 'Australia'],
+  datasets: [
+    {
+      label: 'Habilidades promedio',
+      data: [20, 20, 20, 20, 15, 15],
+      backgroundColor: [
+        '#836af9', // África
+        '#ffe802', // Asia
+        '#ff8131', // Europa
+        '#299aff', // América
+        '#4f5d70', // Antártida
+        '#28dac6', // Australia
+      ],
+      borderWidth: 1,
+    },
+  ],
+});
+
+// Modificar polarAreaOptions para añadir evento de clic
+const polarAreaOptions = computed(() => {
+  const config = getPolarChartConfig(themeColors);
+
+  // Añadir evento de clic para mostrar detalles por género
+  config.onClick = (_, elements) => {
+    if (elements && elements.length > 0) {
+      const index = elements[0].index;
+      const edad = polarAreaData.value.labels[index].split(' ')[0]; // Extraer solo el número
+      mostrarDetallesPorGenero(edad);
+    }
+  };
+
+  return config;
+});
+
+// Función para mostrar detalles por género
+const mostrarDetallesPorGenero = (edad) => {
+  if (detallesEdadGenero.value && detallesEdadGenero.value[edad]) {
+    edadSeleccionada.value = edad;
+
+    // Actualizar datos del gráfico de barras
+    generoSeries.value = [{
+      name: 'Cantidad',
+      data: [
+        detallesEdadGenero.value[edad]['M'] || 0,
+        detallesEdadGenero.value[edad]['F'] || 0,
+        detallesEdadGenero.value[edad]['A'] || 0
+      ]
+    }];
+
+    // Mostrar el diálogo
+    edadDialogVisible.value = true;
+  }
+};
+
+// Agregar refs para el diálogo de detalles por género
+const edadDialogVisible = ref(false);
+const edadSeleccionada = ref(null);
+const detallesEdadGenero = ref({});
+const generoChartConfig = ref({
+  chart: {
+    type: 'bar',
+    height: 300,
+    toolbar: {
+      show: false
+    }
+  },
+  plotOptions: {
+    bar: {
+      horizontal: false,
+      columnWidth: '50%',
+      borderRadius: 4
+    }
+  },
+  dataLabels: {
+    enabled: true,
+    formatter: function(val) {
+      return Math.round(val);
+    }
+  },
+  colors: ['#299aff', '#ff8131', '#28dac6'],
+  xaxis: {
+    categories: ['Masculino (M)', 'Femenino (F)', 'Ambos (A)']
+  },
+  yaxis: {
+    min: 0,
+    labels: {
+      formatter: function(val) {
+        return Math.round(val);
+      }
+    }
+  },
+  tooltip: {
+    y: {
+      formatter: function(val) {
+        return Math.round(val);
+      }
+    }
+  }
+});
+
+const generoSeries = ref([{
+  name: 'Cantidad',
+  data: [0, 0, 0]
+}]);
+
+const edadMinima = ref(0);
+const edadMaxima = ref(120);
+const datosEdadCompletos = ref(null);
+
+const edadesSeleccionadas = ref([]);
+const mostrarTodas = ref(true); // Para alternar entre mostrar todas o solo las seleccionadas
+
+
+// Función modificada para filtrar por edades seleccionadas o por rango
+const filtrarPorEdad = () => {
+  // Validar valores del rango
+  if (isNaN(parseInt(edadMinima.value))) edadMinima.value = 0
+  if (isNaN(parseInt(edadMaxima.value))) edadMaxima.value = 120
+
+  // Asegurar rango válido
+  if (parseInt(edadMinima.value) > parseInt(edadMaxima.value)) {
+    edadMaxima.value = edadMinima.value
+  }
+
+  // Si tenemos datos completos, actualizamos la gráfica
+  if (datosEdadCompletos.value) {
+    actualizarGraficaEdadFiltrada()
+  }
+}
+
+// Función actualizada para filtrar por selección o por rango
+const actualizarGraficaEdadFiltrada = () => {
+  const datos = datosEdadCompletos.value
+  let edadesOrdenadas = []
+  let conteos = []
+
+  // Si no mostrarTodas y hay edades seleccionadas, solo mostrar esas edades
+  if (!mostrarTodas.value && edadesSeleccionadas.value.length > 0) {
+    // Filtrar solo las edades seleccionadas
+    edadesSeleccionadas.value.forEach(edad => {
+      if (datos[edad]) {
+        edadesOrdenadas.push(edad)
+        conteos.push(datos[edad])
+      }
+    })
+  } else {
+    // Filtrar por rango de edad (comportamiento original)
+    Object.keys(datos).forEach(edad => {
+      const edadNum = parseInt(edad)
+      if (edadNum >= parseInt(edadMinima.value) && edadNum <= parseInt(edadMaxima.value)) {
+        edadesOrdenadas.push(edad)
+        conteos.push(datos[edad])
+      }
+    })
+  }
+
+  // Ordenar las edades numéricamente
+  const ordenPares = edadesOrdenadas.map((edad, idx) => ({ edad, conteo: conteos[idx] }))
+    .sort((a, b) => parseInt(a.edad) - parseInt(b.edad))
+
+  edadesOrdenadas = ordenPares.map(par => par.edad)
+  conteos = ordenPares.map(par => par.conteo)
+
+  // Actualizar gráfico con datos filtrados
+  polarAreaData.value = {
+    labels: edadesOrdenadas.map(edad => `${edad} años`),
+    datasets: [
+      {
+        label: 'Capacitados por edad',
+        data: conteos,
+        backgroundColor: edadesOrdenadas.map((_, i) => {
+          const coloresBase = [
+            '#836af9', '#ffe802', '#ff8131', '#299aff', '#4f5d70', '#28dac6',
+            '#D82626', '#D85126', '#D87B26', '#D8A626', '#B5D826', '#5FD826'
+          ]
+          return coloresBase[i % coloresBase.length]
+        }),
+        borderWidth: 1
+      }
+    ]
+  }
+}
+
+// Modificar la función cargarDatosEdad para guardar información de género
+const cargarDatosEdad = async () => {
+  try {
+    // Ajustar la fecha final sumándole un día
+    const fechaFinAjustada = new Date(fechaFin.value);
+    fechaFinAjustada.setDate(fechaFinAjustada.getDate() + 1);
+    const fechaFinFormateada = formatearFecha(fechaFinAjustada);
+
+    const response = await $api('bd2159e5-244e-466e-8a20-a1b1c941eecf/siau/age/grap', {
+      method: 'GET',
+      params: {
+        fecha_inicio: fechaInicio.value,
+        fecha_fin: fechaFinFormateada
+      }
+    });
+
+    // Procesar la respuesta para contar por edad y género
+    if (response && response.success && Array.isArray(response.data)) {
+      const conteoPorEdad = {};
+      const detallesPorEdad = {};
+
+      // Agrupar y contar por edad y género
+      response.data.forEach(item => {
+        if (item.age !== undefined && item.age !== null) {
+          const edad = item.age.toString();
+          const genero = item.gender || 'No especificado';
+
+          // Incrementar conteo general por edad
+          conteoPorEdad[edad] = (conteoPorEdad[edad] || 0) + 1;
+
+          // Inicializar el objeto de detalles si no existe
+          if (!detallesPorEdad[edad]) {
+            detallesPorEdad[edad] = {
+              'M': 0,
+              'F': 0,
+              'A': 0,
+              'No especificado': 0
+            };
+          }
+
+          // Incrementar conteo por género
+          detallesPorEdad[edad][genero] = (detallesPorEdad[edad][genero] || 0) + 1;
+        }
+      });
+
+      // Guardar datos completos para filtrado posterior
+      datosEdadCompletos.value = conteoPorEdad;
+      detallesEdadGenero.value = detallesPorEdad;
+
+      // Aplicar filtro inicial
+      actualizarGraficaEdadFiltrada();
+
+      console.log('Datos de edad procesados:', datosEdadCompletos.value);
+      console.log('Detalles por edad y género:', detallesEdadGenero.value);
+    } else {
+      console.warn('No se recibieron datos válidos de edad');
+    }
+
+    return response;
+  } catch (error) {
+    console.error('Error al cargar datos de edades:', error);
+    return null;
+  }
+}
+
 </script>
 
 <style scoped>
-/* Component styles go here */
 .date-picker :deep(.v-field__input) {
   padding-top: 8px;
   padding-bottom: 8px;
@@ -1259,4 +1734,3 @@ watch(selectedMotivo, (newValue) => {
   height: 100%;
 }
 </style>
-  

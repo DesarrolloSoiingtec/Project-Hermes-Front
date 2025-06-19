@@ -480,30 +480,33 @@ const exportarPDF = async () => {
         const pageHeight = doc.internal.pageSize.getHeight();
         const marginBottom = 10;
         const lineY = pageHeight - marginBottom - 6;
+        const pageNumber = doc.internal.getCurrentPageInfo().pageNumber;
+        const pageCount = doc.internal.getNumberOfPages();
 
-        // Pie de página
-        let userInfo = '';
-        try {
-          const user = JSON.parse(localStorage.getItem('user'));
-          if (user) {
-            userInfo = `Generado por: ${user.name || ''} ${user.lastname || ''}`;
-          }
-        } catch (e) {}
-        const fechaGeneracion = `Fecha de generación: ${formatearFecha(new Date())}`;
-        const pieDePagina = `${fechaGeneracion}   |   ${userInfo}`;
-
-        doc.setDrawColor(211, 211, 211);
-        doc.setLineWidth(0.5);
-        doc.line(14, lineY, 196, lineY);
-
+        // Mostrar el número de página en todas las páginas
         doc.setFontSize(9);
         doc.setTextColor(120, 120, 120);
         doc.setFont('helvetica', 'normal');
-        doc.text(pieDePagina, 14, lineY - 3, { align: 'left', maxWidth: 180 });
-
-        const pageNumber = doc.internal.getCurrentPageInfo().pageNumber;
-        const pageCount = doc.internal.getNumberOfPages();
         doc.text(`Página ${pageNumber} de ${pageCount}`, 196, lineY + 6, { align: 'right' });
+
+        // Solo mostrar la línea divisoria y la información de generación en la última página
+        if (pageNumber === pageCount) {
+          let userInfo = '';
+          try {
+            const user = JSON.parse(localStorage.getItem('user'));
+            if (user) {
+              userInfo = `Generado por: ${user.name || ''} ${user.lastname || ''}`;
+            }
+          } catch (e) {}
+          const fechaGeneracion = `Fecha de generación: ${formatearFecha(new Date())}`;
+          const pieDePagina = `${fechaGeneracion}   |   ${userInfo}`;
+
+          doc.setDrawColor(211, 211, 211);
+          doc.setLineWidth(0.5);
+          doc.line(14, lineY, 196, lineY);
+
+          doc.text(pieDePagina, 14, lineY - 3, { align: 'left', maxWidth: 180 });
+        }
       }
     });
 
