@@ -71,30 +71,49 @@
       <!-- Tabla de servicios del paciente -->
       <VCard class="mt-8">
         <VCardText>
-          <div class="d-flex justify-space-between align-center mb-2">
-            <span class="text-h6">Servicios por paciente</span>
-            <div class="d-flex gap-2">
-              <VBtn
-                color="error"
-                icon="ri-file-pdf-2-line"
-                @click="exportarPDF"
-                :disabled="!servicioItems.length"
-                :loading="exportandoPDF"
-                size="small"
-              />
-              <VBtn
-                color="success"
-                icon="ri-file-excel-line"
-                @click="exportarExcel"
-                :disabled="!servicioItems.length"
-                :loading="exportando"
-                size="small"
-              />
+          <div class="d-flex flex-column mb-2">
+            <div class="d-flex justify-space-between align-center mb-2">
+              <span class="text-h6">Inasistencias por Usuario</span>
+              <div class="d-flex gap-2">
+                <VBtn
+                  color="error"
+                  icon="ri-file-pdf-2-line"
+                  @click="exportarPDF"
+                  :disabled="!servicioItems.length"
+                  :loading="exportandoPDF"
+                  size="small"
+                />
+                <VBtn
+                  color="success"
+                  icon="ri-file-excel-line"
+                  @click="exportarExcel"
+                  :disabled="!servicioItems.length"
+                  :loading="exportando"
+                  size="small"
+                />
+              </div>
+            </div>
+
+            <VTextField
+              v-model="busqueda"
+              placeholder="Buscar por paciente, documento, cups, descripción o concepto..."
+              density="compact"
+              prepend-inner-icon="ri-search-line"
+              hide-details
+              variant="outlined"
+              class="mb-2"
+              clearable
+            />
+
+            <div class="d-flex justify-space-between align-items-center mb-2">
+              <small class="text-caption text-grey">
+                {{ servicioItemsFiltrados.length }} de {{ servicioItems.length }} registros
+              </small>
             </div>
           </div>
           <VDataTable
             :headers="servicioHeaders"
-            :items="servicioItems"
+            :items="servicioItemsFiltrados"
             :items-per-page="10"
             class="text-no-wrap"
             :loading="cargandoServicios"
@@ -149,6 +168,24 @@ const exportarExcel = async () => {
     exportando.value = false
   }
 }
+
+
+// Variable para el buscador
+const busqueda = ref('')
+
+// Computed property para filtrar los resultados según la búsqueda
+const servicioItemsFiltrados = computed(() => {
+  if (!busqueda.value) return servicioItems.value
+
+  const termino = busqueda.value.toLowerCase()
+  return servicioItems.value.filter(item =>
+    (item.paciente && item.paciente.toLowerCase().includes(termino)) ||
+    (item.documento && item.documento.toLowerCase().includes(termino)) ||
+    (item.cups && item.cups.toLowerCase().includes(termino)) ||
+    (item.descripcion && item.descripcion.toLowerCase().includes(termino)) ||
+    (item.concepto_servicio && item.concepto_servicio.toLowerCase().includes(termino))
+  )
+})
 
 // AÃ±ade esta función para exportar a PDF
 // const exportarPDF = async () => {

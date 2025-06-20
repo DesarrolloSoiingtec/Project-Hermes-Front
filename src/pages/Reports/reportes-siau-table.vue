@@ -81,47 +81,50 @@
           class="mb-0"
         />
         <VCardText>
-          <div class="d-flex justify-end mb-4 gap-2">
-            <!-- <VBtn
-              color="error"
-              prepend-icon="ri-file-pdf-2-line"
-              :disabled="!tableData.length"
-              @click="exportarPDF"
-              :loading="exportandoPDF"
-              density="comfortable"
-              size="small"
-            >
-            </VBtn> -->
-            <VBtn
-              :loading="exportandoPDF"
-              :disabled="!tableData.length"
-              color="error"
-              icon="ri-file-pdf-2-line"
-              @click="exportarPDF"
-              size="small"
+          <div class="d-flex flex-column mb-2">
+            <div class="d-flex justify-space-between align-center mb-2 gap-2">
+              <span class="text-h6">Inasistencias por Servicio</span>
+              <div class="d-flex gap-2">
+                <VBtn
+                  :loading="exportandoPDF"
+                  :disabled="!tableData.length"
+                  color="error"
+                  icon="ri-file-pdf-2-line"
+                  @click="exportarPDF"
+                  size="small"
+                />
+                <VBtn
+                  :loading="exportandoExcel"
+                  :disabled="!tableData.length"
+                  color="success"
+                  icon="ri-file-excel-line"
+                  @click="exportarExcel"
+                  size="small"
+                />
+              </div>
+            </div>
+
+            <VTextField
+              v-model="busqueda"
+              placeholder="Buscar por cups, descripción o agrupador..."
+              density="compact"
+              prepend-inner-icon="ri-search-line"
+              hide-details
+              variant="outlined"
+              class="mb-2"
+              clearable
             />
-            <VBtn
-              :loading="exportandoExcel"
-              :disabled="!tableData.length"
-              color="success"
-              icon="ri-file-excel-line"
-              @click="exportarExcel"
-              size="small"
-            />
-            <!-- <VBtn
-              color="success"
-              prepend-icon="ri-file-excel-line"
-              :disabled="!tableData.length"
-              @click="exportarExcel"
-              :loading="exportandoExcel"
-              density="comfortable"
-              size="small"
-            >
-            </VBtn> -->
+
+            <div class="d-flex justify-space-between align-items-center mb-2">
+              <small class="text-caption text-grey">
+                {{ tableDataFiltrados.length }} de {{ tableData.length }} registros
+              </small>
+            </div>
           </div>
+
           <VDataTable
             :headers="headers"
-            :items="tableData"
+            :items="tableDataFiltrados"
             :items-per-page="5"
             class="text-no-wrap"
           />
@@ -176,6 +179,21 @@ const sedesConTodas = computed(() => {
     { id: '%', name: 'Todas' },
     ...sedes.value
   ];
+});
+
+// Variable para la búsqueda
+const busqueda = ref('');
+
+// Datos filtrados según la búsqueda
+const tableDataFiltrados = computed(() => {
+  if (!busqueda.value) return tableData.value;
+
+  const terminoBusqueda = busqueda.value.toLowerCase().trim();
+  return tableData.value.filter(item =>
+    item.cups.toLowerCase().includes(terminoBusqueda) ||
+    item.descripcion.toLowerCase().includes(terminoBusqueda) ||
+    item.agrupador.toLowerCase().includes(terminoBusqueda)
+  );
 });
 
 // Configuración de la tabla
@@ -615,4 +633,3 @@ function getBase64FromUrl(url) {
   padding-bottom: 8px;
 }
 </style>
-    

@@ -1,7 +1,9 @@
 <script setup>
-import { ref, onMounted } from 'vue';
-import { PerfectScrollbar } from 'vue3-perfect-scrollbar';
-import avatar1 from '@images/avatars/avatar-1.png';
+// Primero necesitamos importar axios al inicio del script
+import { ref, onMounted } from 'vue'
+import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
+import avatar1 from '@images/avatars/avatar-1.png'
+import { $api } from '@/utils/api'
 
 const user = ref(null);
 const isPasswordVisible = ref(false);
@@ -13,17 +15,89 @@ const error = ref(null);
 
 const form = ref({
   name: '',
+  second_name: '',
   lastname: '',
+  second_lastname: '',
   email: '',
   phone: '',
   type_document: '',
   document_number: '',
+  legal_document_type_id: '',
   birthday: '',
   gender: '',
   current_password: '',
   new_password: '',
   confirm_password: '',
 });
+
+onMounted(async () => {
+  const userData = localStorage.getItem('user')
+
+  if (userData) {
+    user.value = JSON.parse(userData)
+    const localUser = user.value
+
+    // Cargar datos iniciales desde localStorage como respaldo
+    form.value = {
+      ...form.value,
+      name: localUser.name || '',
+      lastname: localUser.lastname || '',
+      email: localUser.email || '',
+      phone: localUser.phone || '',
+      type_document: localUser.type_document || '',
+      document_number: localUser.document_number || '',
+      birthday: localUser.birthday || '',
+      gender: localUser.gender || '',
+    }
+    
+    // Procesar avatar del localStorage
+    if (localUser.avatar_url) {
+      // Quitar /storage/ del inicio y añadir la URL base del entorno
+      const avatarPath = localUser.avatar_url.replace('/storage/', '')
+      IMAGEN_PREVIZUALIZA.value = `${import.meta.env.VITE_API_DOCS_URL}/${avatarPath}`
+    } else {
+      IMAGEN_PREVIZUALIZA.value = avatar1
+    }
+
+    const userId = localUser.id
+
+    if (userId) {
+      try {
+        // Realizar la solicitud GET a la API
+        const response = await $api(`f06ac5c5-6c45-480d-9f0b-fbc7cb8c8d93/get/profile`, {
+          params: { id: userId },
+        })
+
+        console.log('Datos del perfil recibidos:', response)
+
+        // Si la solicitud es exitosa, actualizar el formulario con los datos
+        if (response && response.person) {
+          const { person, user: userData } = response
+
+          form.value.name = person.name || form.value.name
+          form.value.second_name = person.second_name || ''
+          form.value.lastname = person.lastname || form.value.lastname
+          form.value.second_lastname = person.second_lastname || ''
+          form.value.email = userData?.email || form.value.email
+          form.value.phone = person.phone || form.value.phone
+          form.value.type_document = person.document_type_name || form.value.type_document
+          form.value.legal_document_type_id = person.legal_document_type_id || ''
+          form.value.document_number = person.document_number || form.value.document_number
+          form.value.birthday = person.birthday || form.value.birthday
+          form.value.gender = person.gender || form.value.gender
+
+          // Actualizar avatar si existe
+          if (userData?.avatar) {
+            IMAGEN_PREVIZUALIZA.value = `${import.meta.env.VITE_API_DOCS_URL}/${userData.avatar}`
+          }
+        }
+      } catch (err) {
+        console.error('Error al obtener el perfil:', err)
+        error.value = 'Error al cargar los datos del perfil. Se muestran los datos locales.'
+      }
+    }
+  }
+})
 
 const genderOptions = [
   { title: 'Masculino', value: 'M' },
@@ -43,81 +117,150 @@ const loadFile = (event) => {
 };
 
 const updateProfile = async () => {
-  loading.value = true;
-  error.value = null;
-  success.value = null;
+  loading.value = true
+  error.value = null
+  success.value = null
 
   try {
-    const formData = new FormData();
+    const formData = new FormData()
+
+    // Agregar campos del formulario
     Object.keys(form.value).forEach(key => {
       if (form.value[key]) {
-        formData.append(key, form.value[key]);
+        formData.append(key, form.value[key])
       }
-    });
+    })
 
+    // Agregar el avatar si se ha seleccionado un archivo
     if (FILE_AVATAR.value) {
-      formData.append('avatar', FILE_AVATAR.value);
+      formData.append('avatar', FILE_AVATAR.value)
     }
 
-    // Aquí iría la llamada a la API para actualizar el perfil
-    // const response = await axios.post('/api/profile/update', formData);
-    
-    success.value = 'Perfil actualizado exitosamente';
+    // Agregar el ID del usuario
+    const userId = user.value?.id
+    if (userId) {
+      formData.append('id', userId)
+    }
+
+    // Realizar la llamada POST a la API
+    const response = await $api(`f06ac5c5-6c45-480d-9f0b-fbc7cb8c8d93/update/profile`, {
+      method: 'POST',
+      body: formData,
+    })
+
+    console.log('Respuesta de actualización:', response)
+    success.value = 'Perfil actualizado exitosamente'
+
+    // Actualizar datos locales si la API devuelve información
+    if (response && response.data) {
+      localStorage.setItem('user', JSON.stringify(response.data))
+      user.value = response.data
+    }
   } catch (err) {
-    error.value = 'Error al actualizar el perfil';
-    console.error('Error updating profile:', err);
+    error.value = 'Error al actualizar el perfil'
+    console.error('Error al actualizar perfil:', err)
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-};
-
+}
 const updatePassword = async () => {
-  if (form.value.new_password !== form.value.confirm_password) {
-    error.value = 'Las contraseñas no coinciden';
-    return;
-  }
-
-  loading.value = true;
-  error.value = null;
-  success.value = null;
+  loading.value = true
+  error.value = null
+  success.value = null
 
   try {
-    // Aquí iría la llamada a la API para actualizar la contraseña
-    // const response = await axios.post('/api/profile/update-password', {
-    //   current_password: form.value.current_password,
-    //   new_password: form.value.new_password
-    // });
-    
-    success.value = 'Contraseña actualizada exitosamente';
-    form.value.current_password = '';
-    form.value.new_password = '';
-    form.value.confirm_password = '';
-  } catch (err) {
-    error.value = 'Error al actualizar la contraseña';
-    console.error('Error updating password:', err);
-  } finally {
-    loading.value = false;
-  }
-};
+    const userId = user.value?.id
 
-onMounted(() => {
-  const userData = localStorage.getItem('user');
+    if (!userId) {
+      error.value = 'No se pudo identificar al usuario'
+      return
+    }
+
+    // Llamada a la API para actualizar la contraseña
+    const response = await $api(`f06ac5c5-6c45-480d-9f0b-fbc7cb8c8d93/update/profile/credentials`, {
+      method: 'POST',
+      body: {
+        id: userId,
+        current_password: form.value.current_password,
+        new_password: form.value.new_password
+      }
+    })
+
+    console.log('Respuesta de actualización de credenciales:', response)
+    success.value = 'Contraseña actualizada exitosamente'
+
+    // Limpiar campos de contraseña
+    form.value.current_password = ''
+    form.value.new_password = ''
+    form.value.confirm_password = ''
+  } catch (err) {
+    error.value = 'Error al actualizar la contraseña'
+    console.error('Error al actualizar contraseña:', err)
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(async () => {
+  const userData = localStorage.getItem('user')
+
   if (userData) {
-    user.value = JSON.parse(userData);
+    user.value = JSON.parse(userData)
+    const localUser = user.value
+
+    // Cargar datos iniciales desde localStorage como respaldo
     form.value = {
       ...form.value,
-      name: user.value.name || '',
-      lastname: user.value.lastname || '',
-      email: user.value.email || '',
-      phone: user.value.phone || '',
-      type_document: user.value.type_document || '',
-      document_number: user.value.document_number || '',
-      birthday: user.value.birthday || '',
-      gender: user.value.gender || '',
-    };
-    IMAGEN_PREVIZUALIZA.value = user.value.avatar_url || avatar1;
+      name: localUser.name || '',
+      lastname: localUser.lastname || '',
+      email: localUser.email || '',
+      phone: localUser.phone || '',
+      type_document: localUser.type_document || '',
+      document_number: localUser.document_number || '',
+      birthday: localUser.birthday || '',
+      gender: localUser.gender || '',
+    }
+    
+    // Procesar avatar del localStorage
+    if (localUser.avatar_url) {
+      // Quitar /storage/ del inicio y añadir la URL base del entorno
+      const avatarPath = localUser.avatar_url.replace('/storage/', '')
+      IMAGEN_PREVIZUALIZA.value = `${import.meta.env.VITE_API_DOCS_URL}/${avatarPath}`
+    } else {
+      IMAGEN_PREVIZUALIZA.value = avatar1
+    }
+
+    const userId = localUser.id
+
+    if (userId) {
+      try {
+        // Realizar la solicitud GET a la API para obtener datos actualizados
+        const profileData = await $api(`f06ac5c5-6c45-480d-9f0b-fbc7cb8c8d93/get/profile`, {
+          params: { id: userId },
+        })
+
+        console.log('Datos del perfil recibidos:', profileData)
+
+        // Si la solicitud es exitosa, actualizar el formulario con los nuevos datos
+        if (profileData) {
+          form.value.name = profileData.name || form.value.name
+          form.value.lastname = profileData.lastname || form.value.lastname
+          form.value.email = profileData.email || form.value.email
+          form.value.phone = profileData.phone || form.value.phone
+          form.value.type_document = profileData.typeDocument || form.value.type_document
+          form.value.document_number = profileData.documentNumber || form.value.document_number
+          form.value.birthday = profileData.birthday || form.value.birthday
+          form.value.gender = profileData.gender || form.value.gender
+          IMAGEN_PREVIZUALIZA.value = profileData.avatarUrl || IMAGEN_PREVIZUALIZA.value
+        }
+      } catch (err) {
+        console.error('Error al obtener el perfil:', err)
+        error.value = 'Error al cargar los datos del perfil. Se muestran los datos locales.'
+      }
+    }
   }
-});
+})
+
 </script>
 
 <template>
@@ -187,8 +330,19 @@ onMounted(() => {
               <VCol cols="12" md="6">
                 <VTextField
                   v-model="form.name"
-                  label="Nombre"
-                  placeholder="Tu nombre"
+                  label="Primer Nombre"
+                  placeholder="Tu primer nombre"
+                  prepend-inner-icon="ri-user-line"
+                  density="comfortable"
+                  variant="outlined"
+                />
+              </VCol>
+
+              <VCol cols="12" md="6">
+                <VTextField
+                  v-model="form.second_name"
+                  label="Segundo Nombre"
+                  placeholder="Tu segundo nombre"
                   prepend-inner-icon="ri-user-line"
                   density="comfortable"
                   variant="outlined"
@@ -198,8 +352,19 @@ onMounted(() => {
               <VCol cols="12" md="6">
                 <VTextField
                   v-model="form.lastname"
-                  label="Apellido"
-                  placeholder="Tu apellido"
+                  label="Primer Apellido"
+                  placeholder="Tu primer apellido"
+                  prepend-inner-icon="ri-user-line"
+                  density="comfortable"
+                  variant="outlined"
+                />
+              </VCol>
+
+              <VCol cols="12" md="6">
+                <VTextField
+                  v-model="form.second_lastname"
+                  label="Segundo Apellido"
+                  placeholder="Tu segundo apellido"
                   prepend-inner-icon="ri-user-line"
                   density="comfortable"
                   variant="outlined"
@@ -224,28 +389,6 @@ onMounted(() => {
                   label="Teléfono"
                   placeholder="Tu número de teléfono"
                   prepend-inner-icon="ri-phone-line"
-                  density="comfortable"
-                  variant="outlined"
-                />
-              </VCol>
-
-              <VCol cols="12" md="6">
-                <VTextField
-                  v-model="form.type_document"
-                  label="Tipo de Documento"
-                  placeholder="Tipo de documento"
-                  prepend-inner-icon="ri-article-line"
-                  density="comfortable"
-                  variant="outlined"
-                />
-              </VCol>
-
-              <VCol cols="12" md="6">
-                <VTextField
-                  v-model="form.document_number"
-                  label="Número de Documento"
-                  placeholder="Número de documento"
-                  prepend-inner-icon="ri-article-line"
                   density="comfortable"
                   variant="outlined"
                 />
