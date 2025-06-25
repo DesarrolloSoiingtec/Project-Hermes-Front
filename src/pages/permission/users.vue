@@ -127,7 +127,7 @@
                       </div>
                   </div>
               </template>
-              
+
               <template #item.action="{ item }">
                   <div class="d-flex gap-1">
                     <IconBtn
@@ -145,6 +145,25 @@
                       @click="editCredentials(item)"
                     >
                       <VIcon icon="ri-key-line" />
+                    </IconBtn>
+                    <!-- Botón especial que aparece solo para usuarios que están en ambos arrays -->
+                    <IconBtn
+                      v-if="showSpecialButton(item)"
+                      color="secondary"
+                      size="small"
+                      @click="handleSpecialAction(item)"
+                    >
+                      <VIcon icon="ri-settings-3-line" />
+                    </IconBtn>
+                    
+                    <!-- Botón alternativo que aparece cuando el usuario solo está en un array -->
+                    <IconBtn
+                      v-if="showAlternativeButton(item)"
+                      color="primary"
+                      size="small"
+                      @click="handleAlternativeAction(item)"
+                    >
+                      <VIcon icon="ri-sticky-note-add-line" />
                     </IconBtn>
                     <template v-if="item.is_active===true">
                         <IconBtn
@@ -166,7 +185,7 @@
                         <VIcon icon="ri-user-follow-line" />
                         </IconBtn>
                     </template>
-                    
+
                   </div>
                   </template>
           </VDataTable>
@@ -175,6 +194,8 @@
           <EditStaffDialog v-if="staff_selected" :userSelected="staff_selected" :roles="roles" v-model:is-dialog-visible="isEditStaffDialogVisible"  @editUser="editUser" />
           <EditCredentialsDialog v-if="staff_selected_credentials" :userSelected="staff_selected_credentials" :roles="roles" v-model:is-dialog-visible="isEditCredentialsDialogVisible" @editUser="editUser" />
           <DeleteStaffDialog v-if="staff_selected_deleted" :userSelected="staff_selected_deleted" @deleteUser="deleteUser" v-model:is-dialog-visible="isDeleteStaffDialogVisible" />
+          <SpecialActionDialog v-if="staff_selected_special" :userSelected="staff_selected_special" v-model:is-dialog-visible="isSpecialActionDialogVisible" @saveAction="handleSpecialActionSave" @success="handleSpecialActionSuccess" />
+          <AddUserFromMedical v-if="staff_selected_alternative" :userSelected="staff_selected_alternative" v-model:is-dialog-visible="isAddUserFromMedicalDialogVisible" @saveAction="handleAlternativeActionSave" @success="handleAlternativeActionSuccess" />
    
   
    
@@ -188,11 +209,14 @@
 <script setup>
     import { ref, watch, onMounted, computed } from 'vue';
     import EditCredentialsDialog from '@/components/dialogs/settings/staff/EditCredentialsDialog.vue';
+    import SpecialActionDialog from '@/components/dialogs/settings/staff/SpecialActionDialog.vue';
+    import AddUserFromMedical from '@/components/dialogs/settings/staff/AddUserFromMedical.vue';
     // import data from '@/views/js/datatable'
     const data = ref([]);
     const isLoading = ref(false);
     const errorMessage = ref('');
     const errorDetails = ref('');
+    const medicalInformation = ref([]); // Nueva variable para almacenar información médica
 
     // sección para validad si el usuario tiene permiso de crear un nuevo registro
     const user = JSON.parse(localStorage.getItem("user") || "{}");
@@ -252,10 +276,14 @@
     const staff_selected = ref(null);
     const staff_selected_deleted = ref(null);
     const staff_selected_credentials = ref(null);
+    const staff_selected_special = ref(null);
+    const staff_selected_alternative = ref(null);
     const isAddStaffDialogVisible = ref(false);
     const isEditStaffDialogVisible = ref(false);
     const isDeleteStaffDialogVisible = ref(false);
     const isEditCredentialsDialogVisible = ref(false);
+    const isSpecialActionDialogVisible = ref(false);
+    const isAddUserFromMedicalDialogVisible = ref(false);
     const selectedRole = ref(null);
 
     const list = async () => {
@@ -269,8 +297,10 @@
 
         const resp = await $api(apiUrl, {
           method: 'GET',
-          // Mantén el manejo de errores existente...
         });
+
+        // Log para ver los datos recibidos de la API
+        console.log('Datos recibidos de la API:', resp.users.data);
 
         // Guarda todos los usuarios sin filtrar
         allUsers.value = resp.users.data;
@@ -280,7 +310,7 @@
 
         roles.value = resp.roles;
       } catch (error) {
-        // Mantén el manejo de errores existente...
+        // Código de manejo de errores existente
       } finally {
         isLoading.value = false;
       }
@@ -342,6 +372,7 @@
 
     onMounted(() => {
         list();
+        fetchMedicalInformation();
     })
     watch(isEditStaffDialogVisible, (event) => {
         console.log(event);
@@ -358,6 +389,18 @@
     watch(isEditCredentialsDialogVisible, (visible) => {
         if (!visible) {
             staff_selected_credentials.value = null;
+        }
+    });
+
+    watch(isSpecialActionDialogVisible, (visible) => {
+        if (!visible) {
+            staff_selected_special.value = null;
+        }
+    });
+
+    watch(isAddUserFromMedicalDialogVisible, (visible) => {
+        if (!visible) {
+            staff_selected_alternative.value = null;
         }
     });
 
@@ -398,6 +441,153 @@
     const filteredTotal = computed(() => {
         return data.value.length;
     });
+
+    // Variable para almacenar el rol específico desde las variables de entorno
+    const specialRoleId = import.meta.env.VITE_ROL_BUTTON_USER || null;
+
+    // Función para obtener los IDs de roles como array
+    const getSpecialRoleIds = () => {
+        if (!specialRoleId) return [];
+        
+        // Divide la cadena por comas y convierte cada elemento a número
+        return specialRoleId.split(',').map(id => parseInt(id.trim()));
+    }
+
+    // Nuevo método para mostrar el botón especial
+    const showSpecialButton = (item) => {
+        // Verifica si el usuario existe tanto en la lista de usuarios como en la información médica
+        const userExistsInMedical = medicalInformation.value.some(medicalUser => medicalUser.id === item.id);
+        return userExistsInMedical;
+    }
+
+    // Nuevo método para mostrar el botón alternativo
+    const showAlternativeButton = (item) => {
+        // Verifica si el usuario existe en la información médica
+        const userExistsInMedical = medicalInformation.value.some(medicalUser => medicalUser.id === item.id);
+        
+        // El botón alternativo aparece cuando el usuario NO está en ambos arrays
+        // Es decir, cuando está en la lista de usuarios pero NO en la información médica
+        return !userExistsInMedical;
+    }
+
+    // Nuevo método para manejar la acción del botón especial
+    const handleSpecialAction = (item) => {
+        console.log('Acción especial para el usuario:', item);
+        console.log('ID del usuario seleccionado:', item.id);
+        
+        // Buscar la información médica del usuario seleccionado por ID
+        const medicalData = medicalInformation.value.find(medicalUser => medicalUser.id === item.id);
+        
+        if (medicalData) {
+            console.log('Información médica encontrada para el usuario:', medicalData);
+            
+            // Combinar la información del usuario con la información médica específica
+            const combinedData = {
+                userInfo: { ...item }, // Información del usuario
+                medicalInfo: { ...medicalData } // Información médica específica
+            };
+            
+            console.log('Datos combinados enviados al diálogo:', combinedData);
+            
+            // Asignar los datos combinados al usuario seleccionado
+            staff_selected_special.value = combinedData;
+        } else {
+            console.warn('No se encontró información médica para el usuario con ID:', item.id);
+            console.log('Usuarios en medicalInformation:', medicalInformation.value);
+            
+            // Si no hay información médica, enviar solo los datos del usuario
+            staff_selected_special.value = {
+                userInfo: { ...item },
+                medicalInfo: null
+            };
+        }
+        
+        // Abrir el diálogo de acción especial
+        isSpecialActionDialogVisible.value = true;
+    }
+
+    // Función para manejar el guardado de la acción especial
+    const handleSpecialActionSave = (data) => {
+        console.log('Datos guardados de la acción especial:', data);
+        // Aquí puedes implementar la lógica adicional después del guardado
+        // Por ejemplo, recargar la lista de usuarios
+        list();
+    }
+
+    // Función para manejar el éxito de la acción especial
+    const handleSpecialActionSuccess = (data) => {
+        console.log('Acción especial exitosa:', data);
+        console.log('Mensaje:', data.message);
+        console.log('Usuario actualizado:', data.user);
+        
+        // Recargar la lista de usuarios para mostrar los datos actualizados
+        list();
+        
+        // También recargar la información médica para mantener sincronizados los datos
+        fetchMedicalInformation();
+    }
+
+    // Función para obtener información médica
+    const fetchMedicalInformation = async () => {
+      try {
+        const response = await $api('e8F7g6-H5i4J3-K2l1M0-N9o8P7-Q6r5S4/get/medical/information', {
+          method: 'GET',
+          onResponseError({ response }) {
+            console.error('Error al obtener información médica:', response)
+          }
+        })
+        console.log('Información médica:', response)
+        // Guardar la información médica en la variable
+        medicalInformation.value = response.data || response || [];
+      } catch (error) {
+        console.error('Error al obtener información médica:', error)
+        medicalInformation.value = [];
+      }
+    }
+
+    // Nuevo método para manejar la acción del botón alternativo
+    const handleAlternativeAction = (item) => {
+        console.log('Acción alternativa para el usuario:', item);
+        console.log('ID del usuario seleccionado:', item.id);
+        
+        // Preparar los datos del usuario para el diálogo
+        const userData = {
+            userInfo: { ...item }
+        };
+        
+        // Asignar los datos al usuario seleccionado para el diálogo alternativo
+        staff_selected_alternative.value = userData;
+        
+        // Abrir el diálogo de agregar usuario desde información médica
+        isAddUserFromMedicalDialogVisible.value = true;
+    }
+
+    // Función para manejar el guardado de la acción alternativa
+    const handleAlternativeActionSave = (data) => {
+        console.log('Datos guardados de la acción alternativa:', data);
+        // Aquí puedes implementar la lógica adicional después del guardado
+        list();
+    }
+
+    // Función para manejar el éxito de la acción alternativa
+    const handleAlternativeActionSuccess = (data) => {
+        console.log('Acción alternativa exitosa:', data);
+        console.log('Mensaje:', data.message);
+        console.log('Usuario actualizado:', data.user);
+        
+        // Recargar la lista de usuarios para mostrar los datos actualizados
+        list();
+        
+        // También recargar la información médica para mantener sincronizados los datos
+        fetchMedicalInformation();
+    }
+
+    const addUserFromMedical = () => {
+        // Recargar la lista completa
+        list();
+        // Cerrar el diálogo
+        isAddUserFromMedicalDialogVisible.value = false;
+    }
 </script>
 
 <style scoped>

@@ -21,6 +21,10 @@
               @click="isAddSanctionedDialogVisible = !isAddSanctionedDialogVisible">
               Añadir
             </VBtn>
+            <VBtn color="secondary" prepend-icon="ri-upload-cloud-line" class="ml-2"
+              @click="isUploadDialogVisible = true">
+              Cargar
+            </VBtn>
           </div>
         </div>
 
@@ -28,9 +32,9 @@
         <div class="d-flex align-center gap-4">
           <div class="d-flex align-center">
             <VChip color="primary" size="small" class="cursor-pointer pa-2"
-              :variant="activeFilter === 'all' ? 'elevated' : 'flat'" @click="applyFilter('all')">
+                   :variant="activeFilter === 'all' ? 'elevated' : 'flat'" @click="applyFilter('all')">
               <VIcon size="small" class="me-1">ri-list-check</VIcon>
-              Total de registros: {{ totalItems }}
+              Total de registros: {{ totalRecords }}
             </VChip>
           </div>
 
@@ -319,6 +323,11 @@
     <!-- Add the dialog component at the end of the template -->
     <AddTrainedDialog v-model:is-dialog-visible="isAddSanctionedDialogVisible" @addSanctioned="refreshData" />
 
+    <!-- Upload dialog component -->
+    <VDialog v-model="isUploadDialogVisible" max-width="600px">
+      <UploadUsersBlock @close="isUploadDialogVisible = false" @uploaded="refreshData" />
+    </VDialog>
+
     <!-- Edit dialog component -->
     <EditTrainedDialog v-if="isEditDialogVisible" v-model:is-dialog-visible="isEditDialogVisible"
       :user-data="userToEdit" @userUpdated="refreshData" />
@@ -389,6 +398,7 @@ definePage({
 
 import { ref, onMounted, watch, computed, nextTick } from 'vue';
 import EditTrainedDialog from '@/components/dialogs/settings/siau/capacitados/EditTrainedDialog.vue';
+import UploadUsersBlock from '@/components/dialogs/settings/siau/capacitados/UploadUsersBlock.vue';
 
 // API endpoint constants
 const API_ENDPOINTS = {
@@ -413,6 +423,9 @@ const statusVariants = {
   3: { color: 'success', text: 'Culminado' },
   4: { color: 'warning', text: 'Proceso' }
 };
+
+// Agregar una nueva variable para mantener el total real de registros
+const totalRecords = ref(0);
 
 // Check user permissions
 const user = JSON.parse(localStorage.getItem("user") || "{}");
@@ -439,6 +452,7 @@ const isEditDialogVisible = ref(false);
 const isDeleteDialogVisible = ref(false);
 const isUnlinkCourseDialogVisible = ref(false); // Nuevo estado para el diálogo de desvinculación
 const isUnlinking = ref(false); // Estado para indicar que se está procesando la desvinculación
+const isUploadDialogVisible = ref(false); // Estado para el diálogo de carga
 
 // Selected items
 const userToEdit = ref(null);
@@ -618,6 +632,13 @@ const fetchData = async () => {
     if (cachedData) {
       tableItems.value = cachedData.items;
       totalItems.value = cachedData.total;
+
+      // Si es la primera carga o si estamos viendo todos los registros sin filtro,
+      // actualizamos el total real
+      if (totalRecords.value === 0 || (activeFilter.value === 'all' && !search.value)) {
+        totalRecords.value = cachedData.realTotal || cachedData.total;
+      }
+
       isLoading.value = false;
       return;
     }
@@ -652,9 +673,6 @@ const fetchData = async () => {
       }
     });
 
-    // Añadir console.log para ver la estructura completa de la respuesta
-    console.log('Respuesta completa de la API:', JSON.stringify(response, null, 2));
-
     // Guardar especialidades y servicios si existen en la respuesta
     if (response && response.specialties && Array.isArray(response.specialties)) {
       specialties.value = response.specialties;
@@ -669,18 +687,14 @@ const fetchData = async () => {
       reasons.value = response.reason;
     }
 
-    // Process response data - Handle new structure with users and training_courses
+    // Process response data
     if (response && response.users && Array.isArray(response.users)) {
       // Nueva estructura con array de users
       const formattedData = response.users.map(user => {
-        // Buscar cursos de capacitación asociados a este usuario por patient_person_id en lugar de user_id
         const userTrainingCourses = response.training_courses ?
           response.training_courses.filter(course => course.patient_person_id == user.id) :
           [];
 
-        console.log(`Cursos asociados al usuario ${user.id} (${user.name}):`, userTrainingCourses.length);
-
-        // Añadir los cursos al objeto de usuario
         return formatUserData({
           ...user,
           trainingCourses: userTrainingCourses
@@ -690,10 +704,17 @@ const fetchData = async () => {
       tableItems.value = formattedData;
       totalItems.value = response.users.length;
 
-      // Cache the result
+      // Si es la primera carga o si estamos viendo todos los registros sin filtro,
+      // actualizamos el total real
+      if (totalRecords.value === 0 || (activeFilter.value === 'all' && !search.value)) {
+        totalRecords.value = response.users.length;
+      }
+
+      // Cache the result with the real total
       setCache(parameterizedKey, {
         items: formattedData,
-        total: response.users.length
+        total: response.users.length,
+        realTotal: totalRecords.value || response.users.length
       }, CACHE_EXPIRY);
     } else if (response && Array.isArray(response)) {
       // Estructura anterior (array directo)
@@ -701,10 +722,17 @@ const fetchData = async () => {
       tableItems.value = formattedData;
       totalItems.value = response.length;
 
-      // Cache the result
+      // Si es la primera carga o si estamos viendo todos los registros sin filtro,
+      // actualizamos el total real
+      if (totalRecords.value === 0 || (activeFilter.value === 'all' && !search.value)) {
+        totalRecords.value = response.length;
+      }
+
+      // Cache the result with the real total
       setCache(parameterizedKey, {
         items: formattedData,
-        total: response.length
+        total: response.length,
+        realTotal: totalRecords.value || response.length
       }, CACHE_EXPIRY);
     } else if (response && response.data && Array.isArray(response.data)) {
       // Estructura con data
@@ -712,10 +740,17 @@ const fetchData = async () => {
       tableItems.value = formattedData;
       totalItems.value = response.total || response.data.length;
 
-      // Cache the result
+      // Si es la primera carga o si estamos viendo todos los registros sin filtro,
+      // actualizamos el total real
+      if (totalRecords.value === 0 || (activeFilter.value === 'all' && !search.value)) {
+        totalRecords.value = response.total || response.data.length;
+      }
+
+      // Cache the result with the real total
       setCache(parameterizedKey, {
         items: formattedData,
-        total: response.total || response.data.length
+        total: response.total || response.data.length,
+        realTotal: totalRecords.value || (response.total || response.data.length)
       }, CACHE_EXPIRY);
     } else {
       console.warn('Unexpected response format for users:', response);
@@ -730,6 +765,7 @@ const fetchData = async () => {
     isLoading.value = false;
   }
 };
+
 
 // Refresh data 
 const refreshData = () => {
