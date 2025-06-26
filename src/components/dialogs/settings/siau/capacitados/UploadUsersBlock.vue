@@ -254,7 +254,7 @@
                   <p class="text-caption text-medium-emphasis mb-3">Solo admite los siguientes valores: M, F y A.</p>
                   
                   <p class="mb-2"><strong>Hora:</strong></p>
-                  <p class="text-caption text-medium-emphasis mb-3">Permite dos formatos válidos: 08:45 o 08:45 AM.</p>
+                  <p class="text-caption text-medium-emphasis mb-3">Permite dos formatos válidos: 08:45 o 08:45 AM. Utilice el formato 24 horas. Ejemplo: 3:45 = 15:45.</p>
                   
                   <p class="mb-2"><strong>Fecha:</strong></p>
                   <p class="text-caption text-medium-emphasis mb-3">El campo Fecha solo acepta el formato: día/mes/año (por ejemplo: 24/06/2025).</p>

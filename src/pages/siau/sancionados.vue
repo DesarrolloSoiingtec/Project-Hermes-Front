@@ -600,7 +600,7 @@ const getServiceName = (serviceId) => {
   return service ? service.name : `ID: ${serviceId}`;
 };
 
-// Función para obtener el nombre del motivo de ausencia por ID
+// Función para obtener el nombre del motivo de ausencia por ID|
 const getReasonName = (reasonId) => {
   if (!reasonId) return 'No especificado';
 

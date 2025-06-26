@@ -22,6 +22,7 @@
                     density="comfortable"
                     :rules="[v => !!v || 'El nombre comercial es requerido']"
                     required
+                    :disabled="formDisabled"
                   />
                 </VCol>
                 <VCol cols="12" md="6">
@@ -33,6 +34,7 @@
                     density="comfortable"
                     :rules="[v => !!v || 'La razón social es requerida']"
                     required
+                    :disabled="formDisabled"
                   />
                 </VCol>
 
@@ -45,6 +47,7 @@
                     density="comfortable"
                     :rules="[v => !!v || 'El NIT es requerido']"
                     required
+                    :disabled="formDisabled"
                   />
                 </VCol>
                 <VCol cols="12" md="2">
@@ -55,6 +58,7 @@
                     variant="outlined"
                     density="comfortable"
                     maxlength="1"
+                    :disabled="formDisabled"
                   />
                 </VCol>
                 <VCol cols="12" md="6">
@@ -67,6 +71,7 @@
                     placeholder="Seleccione..."
                     variant="outlined"
                     density="comfortable"
+                    :disabled="formDisabled"
                   />
                 </VCol>
                 <VCol cols="12" md="6">
@@ -76,6 +81,7 @@
                     placeholder="Ej: Juan Pérez"
                     variant="outlined"
                     density="comfortable"
+                    :disabled="formDisabled"
                   />
                 </VCol>
                 <VCol cols="12" md="6">
@@ -85,6 +91,7 @@
                     type="date"
                     variant="outlined"
                     density="comfortable"
+                    :disabled="formDisabled"
                   />
                 </VCol>
                 <VCol cols="12" md="6">
@@ -106,6 +113,7 @@
                         density="comfortable"
                         class="flex-grow-1 me-2"
                         @update:model-value="value => onEconomicActivitySelected(index, value)"
+                        :disabled="formDisabled"
                       />
                       <VBtn
                         v-if="economicActivitiesSelections.length > 1"
@@ -114,6 +122,7 @@
                         color="primary"
                         @click="removeEconomicActivity(index)"
                         class="mt-3"
+                        :disabled="formDisabled"
                       >
                         <VIcon icon="ri-delete-bin-line" />
                       </VBtn>
@@ -127,6 +136,7 @@
                     placeholder="Ej: 0000"
                     variant="outlined"
                     density="comfortable"
+                    :disabled="formDisabled"
                   />
                 </VCol>
               </VRow>
@@ -148,6 +158,7 @@
                     placeholder="Ej: Avenida Siempre Viva"
                     variant="outlined"
                     density="comfortable"
+                    :disabled="formDisabled"
                   />
                 </VCol>
                 <VCol cols="12" md="3">
@@ -157,6 +168,7 @@
                     placeholder="Ej: 123"
                     variant="outlined"
                     density="comfortable"
+                    :disabled="formDisabled"
                   />
                 </VCol>
                 <VCol cols="12" md="3">
@@ -166,6 +178,7 @@
                     placeholder="Ej: Apto 4B"
                     variant="outlined"
                     density="comfortable"
+                    :disabled="formDisabled"
                   />
                 </VCol>
                 <VCol cols="12" md="6">
@@ -175,6 +188,7 @@
                     placeholder="Ej: Centro"
                     variant="outlined"
                     density="comfortable"
+                    :disabled="formDisabled"
                   />
                 </VCol>
                 <VCol cols="12" md="6">
@@ -184,6 +198,7 @@
                     placeholder="Ej: Bogotá"
                     variant="outlined"
                     density="comfortable"
+                    :disabled="formDisabled"
                   />
                 </VCol>
                 <VCol cols="12" md="4">
@@ -193,6 +208,7 @@
                     placeholder="Ej: Bogotá D.C."
                     variant="outlined"
                     density="comfortable"
+                    :disabled="formDisabled"
                   />
                 </VCol>
                 <VCol cols="12" md="4">
@@ -202,6 +218,7 @@
                     placeholder="Ej: Cundinamarca"
                     variant="outlined"
                     density="comfortable"
+                    :disabled="formDisabled"
                   />
                 </VCol>
                 <VCol cols="12" md="4">
@@ -211,6 +228,7 @@
                     placeholder="Ej: 110111"
                     variant="outlined"
                     density="comfortable"
+                    :disabled="formDisabled"
                   />
                 </VCol>
               </VRow>
@@ -237,26 +255,8 @@
                     variant="outlined"
                     density="comfortable"
                     return-object
-                  >
-                    <template v-slot:selection="{ item }">
-                      <div class="d-flex align-center">
-                        <div class="flag-container me-2">
-                          <img v-if="item.raw.flagUrl" :src="item.raw.flagUrl" alt="flag" class="country-flag" />
-                        </div>
-                        <span>{{ item.raw.code }}</span>
-                      </div>
-                    </template>
-                    <template v-slot:item="{ item, props }">
-                      <VListItem v-bind="props">
-                        <template v-slot:prepend>
-                          <div class="flag-container">
-                            <img v-if="item.raw.flagUrl" :src="item.raw.flagUrl" alt="flag" class="country-flag" />
-                          </div>
-                        </template>
-                        <VListItemTitle>{{ item.raw.code }} - {{ item.raw.countryName }}</VListItemTitle>
-                      </VListItem>
-                    </template>
-                  </VSelect>
+                    :disabled="formDisabled"
+                  />
                 </VCol>
                 <VCol cols="12" md="3">
                   <VTextField
@@ -266,6 +266,7 @@
                     placeholder="Ej: 3001234567"
                     variant="outlined"
                     density="comfortable"
+                    :disabled="formDisabled"
                   />
                 </VCol>
                 <VCol cols="12" md="3">
@@ -276,6 +277,7 @@
                     placeholder="usuario@ejemplo.com"
                     variant="outlined"
                     density="comfortable"
+                    :disabled="formDisabled"
                   />
                 </VCol>
                 <VCol cols="12" md="3">
@@ -286,6 +288,7 @@
                     placeholder="https://www.ejemplo.com"
                     variant="outlined"
                     density="comfortable"
+                    :disabled="formDisabled"
                   />
                 </VCol>
               </VRow>
@@ -311,26 +314,8 @@
                     variant="outlined"
                     density="comfortable"
                     return-object
-                  >
-                    <template v-slot:selection="{ item }">
-                      <div class="d-flex align-center">
-                        <div class="flag-container me-2">
-                          <img v-if="item.raw.flagUrl" :src="item.raw.flagUrl" alt="flag" class="country-flag" />
-                        </div>
-                        <span>{{ item.raw.name }}</span>
-                      </div>
-                    </template>
-                    <template v-slot:item="{ item, props }">
-                      <VListItem v-bind="props">
-                        <template v-slot:prepend>
-                          <div class="flag-container">
-                            <img v-if="item.raw.flagUrl" :src="item.raw.flagUrl" alt="flag" class="country-flag" />
-                          </div>
-                        </template>
-                        <VListItemTitle>{{ item.raw.name }}</VListItemTitle>
-                      </VListItem>
-                    </template>
-                  </VSelect>
+                    :disabled="formDisabled"
+                  />
                 </VCol>
                 <VCol cols="12" md="4">
                   <VTextField
@@ -340,6 +325,7 @@
                     placeholder="Ej: 3007654321"
                     variant="outlined"
                     density="comfortable"
+                    :disabled="formDisabled"
                   />
                 </VCol>
                 <VCol cols="12" md="4">
@@ -350,6 +336,7 @@
                     placeholder="usuario@ejemplo.com"
                     variant="outlined"
                     density="comfortable"
+                    :disabled="formDisabled"
                   />
                 </VCol>
               </VRow>
@@ -360,8 +347,23 @@
               <VBtn variant="text" color="default" prepend-icon="ri-close-line" @click="resetForm">
                 Cancelar
               </VBtn>
-              <VBtn color="primary" type="submit" :loading="isLoading" prepend-icon="ri-save-line">
+              <VBtn
+                v-if="!isEditMode"
+                color="primary"
+                type="submit"
+                :loading="isLoading"
+                prepend-icon="ri-save-line"
+              >
                 Guardar
+              </VBtn>
+              <VBtn
+                v-else
+                color="primary"
+                :loading="isLoading"
+                :prepend-icon="isUpdating ? 'ri-save-line' : 'ri-edit-line'"
+                @click.prevent="isUpdating ? updateCompany() : onEditCompany()"
+              >
+                {{ isUpdating ? 'Actualizar' : 'Editar' }}
               </VBtn>
             </div>
           </VForm>
@@ -450,6 +452,15 @@ const MAX_SELECTIONS = 4;
 
 // Datos no disponibles, no llegó nada de la api o falló la entrega de los mismos.
 const fallbackDataNotAvailable = [{ name: 'DATA NOT AVAILABLE', id: 0, disabled: true }];
+
+// Variable para controlar si hay datos de empresa cargados
+const isEditMode = ref(false);
+
+// Variable para controlar si los inputs están deshabilitados
+const formDisabled = ref(false);
+
+// Variable para controlar si el formulario está en modo actualización
+const isUpdating = ref(false);
 
 // ===============================================================================================================================================>
 
@@ -546,6 +557,19 @@ const onEconomicActivitySelected = async (index, value) => {
   }
 };
 
+const selectedCodes = economicActivitiesSelections.value
+  .filter(selection => selection !== null)
+  .map(selectionId => {
+    const foundItem = ciuuCodes.value.find(item => item.id === selectionId);
+    return foundItem ? foundItem.code : null;
+  })
+  .filter(code => code !== null);
+
+console.log('Códigos seleccionados:', selectedCodes);
+// Enviar 'selectedCodes' al backend
+
+
+
 
 // Elimina una selección de actividad económica
 const removeEconomicActivity = (index) => {
@@ -566,7 +590,7 @@ const removeEconomicActivity = (index) => {
 const fetchCompanyData = async () => {
   isLoading.value = true;
   try {
-    const response = await $api('/y2Z3x4-A5B6C7-D8E9F0-G1H2I3-J4K5L6/get/company', {
+    const response = await $api('/a1B2c3-D4e5F6-G7h8I9-J0k1L2-M3n4O5/get/company', {
       method: 'GET',
       onResponseError({ response }) {
         console.error('Error al obtener datos de la empresa:', response);
@@ -575,15 +599,61 @@ const fetchCompanyData = async () => {
     
     console.log('Respuesta de empresa:', response);
     
-    if (response && response.data) {
-      company.value = { ...company.value, ...response.data };
-    } else if (response) {
-      company.value = { ...company.value, ...response };
+    let data = response && response.data ? response.data : response;
+    // Si la respuesta es un array y tiene al menos un elemento, usamos el primero
+    if (Array.isArray(data) && data.length > 0) {
+      data = data[0];
+    }
+    if (data && typeof data === 'object' && Object.keys(data).length > 0) {
+      // Mapeo de campos especiales
+      // company_type puede venir como objeto o string, buscamos el objeto correspondiente en companyDocuments
+      let companyTypeObj = null;
+      if (typeof data.company_type === 'object' && data.company_type.id) {
+        companyTypeObj = companyDocuments.value.find(doc => doc.id === data.company_type.id) || data.company_type;
+      } else if (data.company_type_name) {
+        companyTypeObj = companyDocuments.value.find(doc => doc.name === data.company_type_name.toUpperCase());
+      }
+      // Prefijos telefónicos
+      let prefixPhoneObj = globalPrefixes.value.find(p => p.code === data.prefix_phone) || null;
+      let userPrefixPhoneObj = globalPrefixes.value.find(p => p.code === data.user_prefix_phone) || null;
+      // Asignar los valores al objeto reactivo company
+      Object.assign(company, {
+        name: data.name || '',
+        legal_name: data.legal_name || '',
+        nit: data.nit || data.id_number || '',
+        company_type: companyTypeObj || data.company_type || '',
+        legal_representative: data.legal_representative || '',
+        incorporation_date: data.incorporation_date || '',
+        economic_activities: data.economic_activities || [],
+        street: data.street || '',
+        exterior_number: data.exterior_number || '',
+        interior_number: data.interior_number || '',
+        neighborhood: data.neighborhood || '',
+        city: data.city || '',
+        municipality: data.municipality || '',
+        department: data.department || '',
+        postal_code: data.postal_code || '',
+        phone: data.phone || '',
+        prefix_phone: prefixPhoneObj,
+        email: data.email || '',
+        website: data.website || '',
+        user_contact_phone: data.user_contact_phone || '',
+        user_prefix_phone: userPrefixPhoneObj,
+        user_contact_email: data.user_contact_email || '',
+        registration_number: data.registration_number || '',
+        remarks: data.remarks || '',
+        verification_digit: data.verification_digit || ''
+      });
+      isEditMode.value = true;
+      formDisabled.value = true;
     } else {
-      console.warn('Formato de respuesta inesperado para la empresa:', response);
+      isEditMode.value = false;
+      formDisabled.value = false;
     }
   } catch (error) {
     console.error('Error al obtener datos de la empresa:', error);
+    isEditMode.value = false;
+    formDisabled.value = false;
   } finally {
     isLoading.value = false;
   }
@@ -704,7 +774,6 @@ const fetchCompanyDocuments = async () => {
 
 // Función auxiliar para parsear cada item de país
 const parseCountryItem = (item, idx) => {
-  // Si el item es una cadena y contiene 'NAME', intentar parsearlo
   if (typeof item === 'string') {
     if (item.includes('NAME')) {
       try {
@@ -714,30 +783,21 @@ const parseCountryItem = (item, idx) => {
         throw new Error(`Error al parsear string: ${error.message}`);
       }
     } else {
-      // Si no contiene 'NAME', retornamos el item como string
       return { id: idx + 1, name: item, value: idx + 1 };
     }
   }
-  
-  // Si el item es un objeto, buscar la propiedad anidada si existe
   const countryData = item['App\\Models\\Other\\Country'] || item;
-  // Extraer de forma flexible usando mayúsculas y minúsculas
   const prefix = countryData.prefix || countryData.PREFIX;
   const name = countryData.name || countryData.NAME;
-  const iso2 = countryData.iso2 || countryData.ISO2;
-
   if (prefix && name) {
     return {
       id: idx + 1,
       name: `${prefix} - ${name}`,
       code: prefix,
       countryName: name,
-      iso2: iso2 || null,
-      value: idx + 1,
-      flagUrl: iso2 ? `https://flagcdn.com/w20/${iso2.toLowerCase()}.png` : null
+      value: idx + 1
     };
   }
-  // Fallback: retorna el objeto convertido a string
   return { id: idx + 1, name: JSON.stringify(countryData), value: idx + 1 };
 };
 
@@ -771,6 +831,14 @@ const fetchPrefix = async () => {
           filteredPrefixes.push(item);
         }
       });
+
+      // Ordenar por el valor numérico del indicativo (ignorando el '+')
+      filteredPrefixes.sort((a, b) => {
+        const numA = parseInt((a.code || '').replace(/[^\d]/g, ''));
+        const numB = parseInt((b.code || '').replace(/[^\d]/g, ''));
+        return numA - numB;
+      });
+
       globalPrefixes.value = filteredPrefixes;
 
       console.log('Prefijos de países cargados:', globalPrefixes.value);
@@ -789,44 +857,48 @@ const fetchPrefix = async () => {
 // Función para guardar los datos de la empresa
 const saveCompany = async () => {
   try {
-    // Validar el formulario antes de enviar
+    // Validar el formulario (ya no validamos los códigos seleccionados)
     const { valid } = await form.value.validate();
-    
     if (!valid) {
-      showWarning('Por favor, complete todos los campos requeridos');
+      showWarning('Por favor, complete todos los campos requeridos.');
       return;
     }
 
     // Activar indicador de carga
     isLoading.value = true;
-    
+
+    // Extraer los códigos CIIU correctamente
+    const ciiuCodes = economicActivitiesSelections.value
+      .filter(selection => selection !== null)
+      .map(selectionId => {
+        const foundItem = ciuuCodes.value.find(item => item.id === selectionId);
+        return foundItem ? foundItem.code : selectionId; // Si no se encuentra, envía el valor seleccionado tal cual
+      })
+      .filter(code => code !== null);
+
     // Preparar los datos para enviar
     const companyData = {
-      ...company,
-      economic_activities: economicActivitiesSelections.value
-        .filter(selection => selection !== null)
-        .map(selection => selection),
+      ...JSON.parse(JSON.stringify(company)),
+      economic_activities: ciiuCodes, // Enviamos los códigos en lugar de los IDs
       prefix_phone: company.prefix_phone?.code || '',
-      user_prefix_phone: company.user_prefix_phone?.code || ''
+      user_prefix_phone: company.user_prefix_phone?.code || '',
+      company_type: typeof company.company_type === 'object' ? company.company_type.code : company.company_type
     };
 
-    console.log('Datos a enviar:', companyData);
-    
+    console.log('Payload que se envía:', companyData);
+
     // Realizar la petición POST a la API
     const response = await $api('/a1B2c3-D4e5F6-G7h8I9-J0k1L2-M3n4O5/create/company', {
       method: 'POST',
-      data: companyData
+      body: companyData
     });
-    
-    // Mostrar mensaje de éxito
+
+    // Mostrar mensaje de éxito 
     showSuccess('Empresa guardada correctamente');
-    
   } catch (err) {
-    // Manejar el error correctamente
     console.error('Error al guardar la empresa:', err);
     showError('Error al guardar la empresa: ' + (err.message || 'Error desconocido'));
   } finally {
-    // Desactivar indicador de carga
     isLoading.value = false;
   }
 };
@@ -844,6 +916,53 @@ onMounted(() => {
 });
 
 // ===============================================================================================================================================>
+
+// Función placeholder para editar (puedes implementar la lógica real luego)
+const onEditCompany = () => {
+  formDisabled.value = false;
+  isUpdating.value = true;
+  showInfo('Ahora puedes editar los datos de la empresa.');
+};
+
+const updateCompany = async () => {
+  try {
+    const { valid } = await form.value.validate();
+    if (!valid) {
+      showWarning('Por favor, complete todos los campos requeridos.');
+      return;
+    }
+    isLoading.value = true;
+    // Extraer los códigos CIIU correctamente
+    const ciiuCodes = economicActivitiesSelections.value
+      .filter(selection => selection !== null)
+      .map(selectionId => {
+        const foundItem = ciuuCodes.value.find(item => item.id === selectionId);
+        return foundItem ? foundItem.code : selectionId;
+      })
+      .filter(code => code !== null);
+    // Preparar los datos para enviar
+    const companyData = {
+      ...JSON.parse(JSON.stringify(company)),
+      economic_activities: ciiuCodes,
+      prefix_phone: company.prefix_phone?.code || '',
+      user_prefix_phone: company.user_prefix_phone?.code || '',
+      company_type: typeof company.company_type === 'object' ? company.company_type.code : company.company_type
+    };
+    // Realizar la petición POST a la API para actualizar
+    const response = await $api('/a1B2c3-D4e5F6-G7h8I9-J0k1L2-M3n4O5/update/company', {
+      method: 'POST',
+      body: companyData
+    });
+    showSuccess('Empresa actualizada correctamente');
+    formDisabled.value = true;
+    isUpdating.value = false;
+  } catch (err) {
+    console.error('Error al actualizar la empresa:', err);
+    showError('Error al actualizar la empresa: ' + (err.message || 'Error desconocido'));
+  } finally {
+    isLoading.value = false;
+  }
+};
 
 </script>
 

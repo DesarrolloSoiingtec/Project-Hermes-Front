@@ -23,7 +23,6 @@ declare module 'vue-router/auto-routes' {
     'branch': RouteRecordInfo<'branch', '/branch', Record<never, never>, Record<never, never>>,
     'comic-soon': RouteRecordInfo<'comic-soon', '/comic-soon', Record<never, never>, Record<never, never>>,
     'company': RouteRecordInfo<'company', '/company', Record<never, never>, Record<never, never>>,
-    'company-company-index': RouteRecordInfo<'company-company-index', '/company/companyIndex', Record<never, never>, Record<never, never>>,
     'concept-service': RouteRecordInfo<'concept-service', '/concept_service', Record<never, never>, Record<never, never>>,
     'console': RouteRecordInfo<'console', '/console', Record<never, never>, Record<never, never>>,
     'console-sql': RouteRecordInfo<'console-sql', '/ConsoleSQL', Record<never, never>, Record<never, never>>,

@@ -113,7 +113,7 @@ const router = createRouter({
       {
         path: '/compañia',
         name: 'compañia',
-        component: () => import('@/pages/company/companyIndex.vue'),
+        component: () => import('@/pages/company/index.vue'),
         meta: { permission: 'view_company' } // Agregar permiso
     },
     {
