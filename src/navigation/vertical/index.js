@@ -12,6 +12,24 @@ export default [
   //   permission: 'all', // Necesita este permiso para acceder
   // },
   {
+    title: 'Redactar',
+    to: { name: 'correos' },
+    icon: { icon: 'ri-edit-box-line' },
+    permission: 'all', // Necesita este permiso para acceder
+  },
+  {
+    title: 'Actividad',
+    icon: { icon: 'ri-send-plane-fill' },
+    children: [ // 🔹 El padre "configuración en este caso, solo se mostrará si alguno de sus hijos esta activo para el usuario"
+      {
+        title: 'Destinatarios',
+        to: { name: 'destinatarios' },
+        icon: { icon: 'ri-circle-fill' },
+        permission: 'view_label', // Necesita este permiso para acceder
+      }
+    ],
+  },
+  {
     title: 'Configuracion',
     icon: { icon: 'ri-settings-3-fill' },
     children: [ // 🔹 El padre "configuración en este caso, solo se mostrará si alguno de sus hijos esta activo para el usuario"
@@ -34,64 +52,22 @@ export default [
         permission: 'all', // Necesita este permiso para acceder
       },
       {
-        title: 'Compañia',
+        title: 'Empresa',
+        to: { name: 'empresa' },
+        icon: { icon: 'ri-circle-fill' },
+        permission: 'view_company', // Necesita este permiso para acceder
+      },
+      {
+        title: 'Conección',
         to: { name: 'company' },
         icon: { icon: 'ri-circle-fill' },
         permission: 'view_company', // Necesita este permiso para acceder
       },
       {
-        title: 'Sucursales',
-        to: { name: 'sucursales' },
+        title: 'Facturación',
+        to: { name: 'company' },
         icon: { icon: 'ri-circle-fill' },
-        permission: 'view_branch', // Necesita este permiso para acceder
-      },
-    ],
-  },
-  {
-    title: 'Servicios Médicos',
-    icon: { icon: 'ri-health-book-fill' },
-    children: [ // 🔹 El padre "configuración en este caso, solo se mostrará si alguno de sus hijos esta activo para el usuario"
-      {
-        title: 'Especialidades',
-        to: { name: 'especialidades' },
-        icon: { icon: 'ri-circle-fill' },
-        permission: 'view_specialty', // Necesita este permiso para acceder
-      },
-      {
-        title: 'Concepto Servicio',
-        to: { name: 'concepto-servicio' },
-        icon: { icon: 'ri-circle-fill' },
-        permission: 'view_service_concepts', // Necesita este permiso para acceder
-      },
-      {
-        title: 'Servicios',
-        to: { name: 'servicios' },
-        icon: { icon: 'ri-circle-fill' },
-        permission: 'view_services', // Necesita este permiso para acceder
-      },
-      {
-        title: 'Convenios',
-        to: { name: 'contratos' },
-        icon: { icon: 'ri-circle-fill' },
-        permission: 'view_apb', // Necesita este permiso para acceder
-      },
-    ],
-  },
-  {
-    title: 'Siau',
-    icon: { icon: 'ri-user-add-fill' },
-    children: [ // 🔹 El padre "configuración en este caso, solo se mostrará si alguno de sus hijos esta activo para el usuario"
-      {
-        title: 'Capacitados',
-        to: { name: 'capacitados' },
-        icon: { icon: 'ri-circle-fill' },
-        permission: 'view_sanctioned', // Necesita este permiso para acceder
-      },
-      {
-        title: 'Parametros',
-        to: { name: 'parametros' },
-        icon: { icon: 'ri-circle-fill' },
-        permission: 'view_siau_parameter', // Necesita este permiso para acceder
+        permission: 'view_company', // Necesita este permiso para acceder
       },
     ],
   },
@@ -100,29 +76,41 @@ export default [
     icon: { icon: 'ri-folder-chart-fill' },
     children: [ // 🔹 El padre "configuración en este caso, solo se mostrará si alguno de sus hijos esta activo para el usuario"
       {
-        title: 'Reportes Capacitación',
-        to: { name: 'reportes-siau' },
+        title: 'Reporte de envíos',
+        to: { name: 'company' },
         icon: { icon: 'ri-circle-fill' },
-        permission: 'view_siau_report', // Necesita este permiso para acceder
+        permission: 'view_label', // Necesita este permiso para acceder
       },
       {
-        title: 'Reportes - PQRS',
-        to: { name: 'reportes-siau-pqrs' },
+        title: 'Reporte facturación',
+        to: { name: 'company' },
         icon: { icon: 'ri-circle-fill' },
-        permission: 'view_siau_report', // Necesita este permiso para acceder
+        permission: 'view_label', // Necesita este permiso para acceder
+      },
+      {
+        title: 'Reporte estadístico',
+        to: { name: 'company' },
+        icon: { icon: 'ri-circle-fill' },
+        permission: 'view_label', // Necesita este permiso para acceder
       },
     ],
   },
   {
-    title: 'PQRS',
-    icon: { icon: 'ri-file-user-fill' },
+    title: 'Almacenamiento',
+    icon: { icon: 'ri-database-fill' },
     children: [ // 🔹 El padre "configuración en este caso, solo se mostrará si alguno de sus hijos esta activo para el usuario"
       {
-        title: 'Consultas',
-        to: { name: 'comicsoon' },
+        title: 'Archivos',
+        to: { name: 'company' },
         icon: { icon: 'ri-circle-fill' },
-        permission: 'view_comic_soon', // Necesita este permiso para acceder
+        permission: 'view_label', // Necesita este permiso para acceder
       },
+      {
+        title: 'Plantillas',
+        to: { name: 'company' },
+        icon: { icon: 'ri-circle-fill' },
+        permission: 'view_label', // Necesita este permiso para acceder
+      }
     ],
-  },
+  }
 ];

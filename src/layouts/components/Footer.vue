@@ -3,7 +3,7 @@
     <!-- 👉 Footer: left content -->
     <div class="d-flex align-center text-base">
       {{ new Date().getFullYear() }},
-      Powered by <a
+      Supported by <a
         href="https://laraveltesting.site/"
         target="_blank"
         rel="noopener noreferrer"
@@ -31,7 +31,7 @@ const reportError = () => {
 
 <style scoped>
 .report-error-btn {
-  background: linear-gradient(45deg, #006c7c, #0cbed8);
+  background: linear-gradient(45deg, #F03913, #b01d00);
   background-size: 200% 200%;
   color: white;
   border: none;

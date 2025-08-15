@@ -62,47 +62,16 @@ const router = createRouter({
         meta: { permission: 'all' } // Actualizado el permiso
       },
       {
-        path: '/capacitacion-pedagogica',
-        name: 'sancion-pedagogica',
-        component: () => import('@/pages/user/index.vue'),
-        meta: { 
-          public: true, // This makes the route accessible without authentication
-          layout: 'blank'
-        }
+        path: '/Remitentes',
+        name: 'remitentes',
+        component: () => import('@/pages/Activity/senders.vue'),
+        meta: { permission: 'all' } // Actualizado el permiso
       },
       {
-        path: '/dashboard-usuarios',
-        name: 'dashboard-usuarios',
-        component: () => import('@/pages/user/dashboard.vue'),
-        meta: { 
-          public: true, // This makes the route accessible without authentication
-          layout: 'blank',
-          beforeEnter: (to, from, next) => {
-            const invitadoData = localStorage.getItem('invitado')
-            if (invitadoData) {
-              next() // Allow access if 'invitado' exists in localStorage
-            } else {
-              next('/capacitacion-pedagogica') // Redirect to login page if not
-            }
-          }
-        }
-      },
-      {
-        path: '/prueba-usuarios',
-        name: 'prueba-usuarios',
-        component: () => import('@/pages/user/prueba.vue'),
-        meta: { 
-          public: true, // This makes the route accessible without authentication
-          layout: 'blank',
-          beforeEnter: (to, from, next) => {
-            const invitadoData = localStorage.getItem('invitado')
-            if (invitadoData) {
-              next() // Allow access if 'invitado' exists in localStorage
-            } else {
-              next('/capacitacion-pedagogica') // Redirect to login page if not
-            }
-          }
-        }
+        path: '/Destinatarios',
+        name: 'destinatarios',
+        component: () => import('@/pages/Activity/recipients.vue'),
+        meta: { permission: 'all' } // Actualizado el permiso
       },
       {
         path: '/roles-permisos',
@@ -117,11 +86,11 @@ const router = createRouter({
         meta: { permission: 'view_company' } // Agregar permiso
     },
     {
-      path: '/sucursales',
-      name: 'sucursales',
-      component: () => import('@/pages/branch/index.vue'),
-      meta: { permission: 'view_branch' } // Agregar permiso
-  },
+        path: '/empresa',
+        name: 'empresa',
+        component: () => import('@/pages/company/index.vue'),
+        meta: { permission: 'view_company' } // Agregar permiso
+    },
     {
         path: '/users',
         name: 'users',
@@ -129,70 +98,16 @@ const router = createRouter({
         meta: { permission: 'view_user' } // Agregar permiso
     },
     {
-      path: '/siau/capacitados',
-      name: 'capacitados',
-      component: () => import('@/pages/siau/sancionados.vue'),
-      meta: { permission: 'view_sanctioned' } // Agregar permiso
+        path: '/users',
+        name: 'users',
+        component: () => import('@/pages/permission/users.vue'),
+        meta: { permission: 'view_user' } // Agregar permiso
     },
     {
-      path: '/siau/parametros',
-      name: 'parametros',
-      component: () => import('@/pages/siau/parametros.vue'),
-      meta: { permission: 'view_siau_parameter' } // Agregar permiso
-    },
-    {
-      path: '/siau/reporte-capacitados',
-      name: 'reportes-siau',
-      component: () => import('@/pages/Reports/reportes-siau-table.vue'),
-      meta: { permission: 'view_siau_report' } // Agregar permiso
-    },
-    {
-      path: '/siau/reporte-capacitados-detallado',
-      name: 'reportes-siau-detallado',
-      component: () => import('@/pages/Reports/reportes-siau-table-detallado.vue'),
-      meta: { permission: 'view_siau_report' } // Agregar permiso
-    },
-    {
-      path: '/siau/reporte-capacitados-graficos',
-      name: 'reportes-siau-graficos',
-      component: () => import('@/pages/Reports/reportes-siau-graficos.vue'),
-      meta: { permission: 'view_siau_report' } // Agregar permiso
-    },
-    {
-      path: '/siau/reporte-siau-pqrs',
-      name: 'reportes-siau-pqrs',
-      component: () => import('@/pages/Reports/reportes-siau-pqrs.vue'),
-      meta: { permission: 'view_siau_report' } // Agregar permiso
-    },
-    {
-      path: '/especialidades',
-      name: 'especialidades',
-      component: () => import('@/pages/specialty/index.vue'),
-      meta: { permission: 'view_specialty' } // Agregar permiso
-    },
-    {
-      path: '/servicios',
-      name: 'servicios',
-      component: () => import('@/pages/service/index.vue'),
-      meta: { permission: 'view_services' } // Agregar permiso
-    },
-    {
-      path: '/concepto-servicio',
-      name: 'concepto-servicio',
-      component: () => import('@/pages/concept_service/index.vue'),
-      meta: { permission: 'view_service_concepts' } // Agregar permiso
-    },
-    {
-      path: '/contratos',
-      name: 'contratos',
-      component: () => import('@/pages/apb/index.vue'),
-      meta: { permission: 'view_apb' } // Agregar permiso
-    },
-    {
-      path: '/comic-soon',
-      name: 'comicsoon',
-      component: () => import('@/pages/comic-soon/index.vue'),
-      meta: { permission: 'view_comic_soon' } // Agregar permiso
+        path: '/correos',
+        name: 'correos',
+        component: () => import('@/pages/drawUpPage/index.vue'),
+        meta: { permission: 'view_correos' } // Agregar permiso
     },
     ]].map(route => recursiveLayouts(route)),
   ],

@@ -75,23 +75,6 @@ export const PERMISOS = [
       ]
     },
     {
-      name: 'Sucursales',
-      permisos: [
-        {
-            name: 'Listar',
-            permiso: 'view_branch'
-        },
-        {
-            name: 'Registrar',
-            permiso: 'create_branch'
-        },
-        {
-            name: 'Editar',
-            permiso: 'edit_branch'
-        },
-      ]
-    },
-    {
       name: 'Especialidades',
       permisos: [
         {

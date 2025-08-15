@@ -1,163 +1,432 @@
 <template>
   <div class="dashboard-container">
-    <!-- Sección de bienvenida y fecha -->
-    <!-- Sección de bienvenida y fecha -->
-    <VCard class="welcome-card mb-6" elevation="3">
-      <div class="welcome-pattern"></div>
-      <VCardItem>
-        <template #prepend>
-          <VAvatar
-            size="large"
-            color="primary"
-            variant="tonal"
-            class="welcome-avatar"
-          >
-            <VImg v-if="userAvatar" :src="userAvatar" />
-            <VIcon v-else size="32" icon="tabler-user" />
-          </VAvatar>
-        </template>
-        
-        <VCardTitle class="text-h4 font-weight-bold">
-          ¡Bienvenido de nuevo, {{ userDisplayName }}!
-        </VCardTitle>
-        <VCardSubtitle class="mt-1 text-subtitle-1">
-          {{ getCurrentDateTime() }}
-        </VCardSubtitle>
-      </VCardItem>
-      
-      <VCardText class="text-body-1">
-        Nos alegra verte de nuevo en el sistema. Aquí tienes un resumen de tu actividad reciente.
+    <!-- Header profesional -->
+    <VCard class="dashboard-header mb-8" elevation="0" variant="outlined">
+      <VCardText class="pa-6">
+        <div class="d-flex justify-space-between align-center">
+          <div>
+            <h1 class="text-h4 font-weight-bold text-primary mb-1">Dashboard</h1>
+            <p class="text-body-1 text-medium-emphasis mb-0">{{ getCurrentDateTime() }}</p>
+          </div>
+          <div class="d-flex align-center ga-4">
+            <VTextField
+              v-model="startDate"
+              type="date"
+              variant="outlined"
+              density="compact"
+              hide-details
+              label="Fecha inicial"
+              class="date-picker"
+            />
+            <VTextField
+              v-model="endDate"
+              type="date"
+              variant="outlined"
+              density="compact"
+              hide-details
+              label="Fecha final"
+              class="date-picker"
+            />
+            <VBtn
+              variant="outlined"
+              color="primary"
+              prepend-icon="ri-download-line"
+              size="small"
+            >
+              Exportar
+            </VBtn>
+            <VAvatar
+              size="40"
+              color="primary"
+              variant="tonal"
+            >
+              <VImg v-if="userAvatar" :src="userAvatar" />
+              <VIcon v-else icon="ri-user-line" />
+            </VAvatar>
+          </div>
+        </div>
       </VCardText>
     </VCard>
 
-    <!-- Accesos rápidos -->
-    <VRow>
+    <!-- Métricas principales -->
+    <VRow class="mb-6">
       <VCol
-        v-for="(item, index) in quickAccess"
+        v-for="(metric, index) in metrics"
         :key="index"
         cols="12"
         sm="6"
-        md="4"
-        lg="3"
+        md="3"
       >
         <VCard
-          :color="item.color"
-          variant="tonal"
-          class="access-card"
-          @click="navigateTo(item.route)"
+          class="metric-card"
           elevation="0"
+          variant="outlined"
         >
-          <VCardItem>
-            <template #prepend>
-              <VAvatar
-                :color="item.color"
-                variant="tonal"
-                size="42"
-              >
+          <VCardText class="pa-6">
+            <!-- Skeleton Loading -->
+            <div v-if="isLoadingMetrics" class="skeleton-content">
+              <div class="d-flex align-center justify-space-between mb-3">
+                <VSkeleton type="avatar" width="24" height="24" />
+                <VSkeleton type="chip" width="60" height="24" />
+              </div>
+              <VSkeleton type="heading" class="mb-2" width="80%" />
+              <VSkeleton type="text" width="100%" class="mb-1" />
+              <VSkeleton type="text" width="60%" />
+            </div>
+            
+            <!-- Contenido real -->
+            <div v-else class="metric-content">
+              <div class="d-flex align-center justify-space-between mb-3">
                 <VIcon
-                  :icon="item.icon"
+                  :icon="metric.icon"
+                  :color="metric.color"
                   size="24"
                 />
-              </VAvatar>
-            </template>
-            <VCardTitle>{{ item.title }}</VCardTitle>
-            <VCardSubtitle>{{ item.subtitle }}</VCardSubtitle>
-          </VCardItem>
+                <VChip
+                  :color="metric.trend === 'up' ? 'success' : 'error'"
+                  variant="tonal"
+                  size="small"
+                  :prepend-icon="metric.trend === 'up' ? 'ri-arrow-up-line' : 'ri-arrow-down-line'"
+                >
+                  {{ metric.change }}
+                </VChip>
+              </div>
+              <h3 class="text-h5 font-weight-bold mb-1">{{ metric.value }}</h3>
+              <p class="text-body-2 text-medium-emphasis mb-0">{{ metric.title }}</p>
+              <p class="text-caption text-disabled">{{ metric.subtitle }}</p>
+            </div>
+          </VCardText>
         </VCard>
       </VCol>
     </VRow>
 
-    <!-- Noticias -->
-    <VCard class="mt-6" title="Noticias y Actualizaciones">
-      <template #prepend>
-        <VIcon icon="tabler-news" color="primary" />
-      </template>
-      <template #append>
-        <VBtn
-          variant="text"
-          color="primary"
-          size="small"
-          class="d-flex align-center"
-        >
-          Ver todas
-          <VIcon end icon="tabler-chevron-right" />
-        </VBtn>
-      </template>
-      
-      <VDivider />
-      
+    <!-- Acciones rápidas -->
+    <VCard class="mb-6" elevation="0" variant="outlined">
+      <VCardItem>
+        <VCardTitle class="text-h6 font-weight-medium">Acciones Rápidas</VCardTitle>
+      </VCardItem>
       <VCardText>
         <VRow>
           <VCol
-            v-for="(news, index) in newsItems"
+            v-for="(action, index) in quickActions"
             :key="index"
             cols="12"
             sm="6"
-            md="4"
+            md="3"
           >
-            <VCard
-              class="news-card"
-              variant="outlined"
-              elevation="0"
+            <VBtn
+              :color="action.color"
+              variant="tonal"
+              size="large"
+              block
+              class="quick-action-btn"
+              @click="navigateTo(action.route)"
             >
-              <div class="news-image-container">
-                <VImg
-                  :src="news.image"
-                  height="200"
-                  cover
-                  class="news-image"
-                />
-                <div class="news-date-badge">
-                  {{ news.date }}
-                </div>
-              </div>
-              <VCardItem>
-                <VCardTitle class="news-title">{{ news.title }}</VCardTitle>
-              </VCardItem>
-              <VCardText class="news-content">
-                {{ news.content }}
-              </VCardText>
-              <VDivider />
-              <VCardActions>
-                <VBtn
-                  variant="text"
-                  color="primary"
-                >
-                  Leer más
-                </VBtn>
-                <VSpacer />
-                <VBtn
-                  icon
-                  variant="text"
-                  size="small"
-                >
-                  <VIcon icon="tabler-share" />
-                </VBtn>
-                <VBtn
-                  icon
-                  variant="text"
-                  size="small"
-                >
-                  <VIcon icon="tabler-bookmark" />
-                </VBtn>
-              </VCardActions>
-            </VCard>
+              <VIcon :icon="action.icon" start />
+              {{ action.title }}
+            </VBtn>
           </VCol>
         </VRow>
       </VCardText>
     </VCard>
+
+    <!-- Actividad reciente -->
+    <VRow>
+      <VCol cols="12" md="8">
+        <VCard elevation="0" variant="outlined">
+          <VCardItem>
+            <VCardTitle class="text-h6 font-weight-medium">Blog y noticias</VCardTitle>
+            <template #append>
+              <VBtn
+                variant="text"
+                color="primary"
+                size="small"
+                append-icon="ri-arrow-right-line"
+              >
+                Ver todo
+              </VBtn>
+            </template>
+          </VCardItem>
+          <VDivider />
+          <VCardText class="pa-0">
+            <VList lines="two">
+              <VListItem
+                v-for="(activity, index) in recentActivity"
+                :key="index"
+                class="activity-item"
+                :class="{ 'clickable': activity.clickable }"
+                @click="handleActivityClick(activity)"
+              >
+                <template #prepend>
+                  <VAvatar
+                    :color="activity.color"
+                    variant="tonal"
+                    size="40"
+                  >
+                    <VIcon :icon="activity.icon" />
+                  </VAvatar>
+                </template>
+                <VListItemTitle class="font-weight-medium">
+                  {{ activity.title }}
+                </VListItemTitle>
+                <VListItemSubtitle class="text-medium-emphasis">
+                  {{ activity.description }}
+                </VListItemSubtitle>
+                <template #append>
+                  <span class="text-caption text-disabled">{{ activity.time }}</span>
+                </template>
+              </VListItem>
+            </VList>
+          </VCardText>
+        </VCard>
+      </VCol>
+      
+      <VCol cols="12" md="4">
+        <VCard elevation="0" variant="outlined" class="h-100">
+          <VCardItem>
+            <VCardTitle class="text-h6 font-weight-medium">Recursos utilizados</VCardTitle>
+          </VCardItem>
+          <VDivider />
+          <VCardText>
+            <div class="system-info">
+              <div class="info-item mb-4">
+                <div class="d-flex justify-space-between align-center mb-2">
+                  <span class="text-body-2 font-weight-medium">Correos rebotados</span>
+                  <span class="text-body-2 font-weight-bold">{{ calculateBouncePercentage() }}%</span>
+                </div>
+                <VProgressLinear
+                  :model-value="parseFloat(calculateBouncePercentage())"
+                  color="error"
+                  height="6"
+                  rounded
+                />
+              </div>
+              
+              <div class="info-item mb-4">
+                <div class="d-flex justify-space-between align-center mb-2">
+                  <span class="text-body-2 font-weight-medium">Correos recepcionados</span>
+                  <span class="text-body-2 font-weight-bold">0%</span>
+                </div>
+                <VProgressLinear
+                  :model-value="0"
+                  color="warning"
+                  height="6"
+                  rounded
+                />
+              </div>
+              
+              <div class="info-item">
+                <div class="d-flex justify-space-between align-center mb-2">
+                  <span class="text-body-2 font-weight-medium">Almacenamiento</span>
+                  <span class="text-body-2 font-weight-bold">0%</span>
+                </div>
+                <VProgressLinear
+                  :model-value="0"
+                  color="success"
+                  height="6"
+                  rounded
+                />
+              </div>
+            </div>
+          </VCardText>
+        </VCard>
+      </VCol>
+    </VRow>
+
+    <!-- Modal de Próxima Fecha de Pago -->
+    <VDialog
+      v-model="showPaymentDialog"
+      max-width="500"
+      persistent
+    >
+      <VCard>
+        <VCardItem>
+          <VCardTitle class="d-flex align-center mb-3 justify-space-between">
+            <div class="d-flex align-center">
+              <VIcon 
+          icon="ri-calendar-schedule-line" 
+          color="warning" 
+          size="24" 
+          class="mr-3"
+              />
+              Próxima fecha de pago
+            </div>
+            <VBtn
+              icon
+              variant="text"
+              color="error"
+              size="small"
+              @click="showPaymentDialog = false"
+              aria-label="Cerrar"
+            >
+              <VIcon icon="ri-close-line" />
+            </VBtn>
+          </VCardTitle>
+        </VCardItem>
+        
+        <VDivider />
+        
+        <VCardText class="pa-6">
+          <div class="text-center">
+            <VIcon 
+              icon="ri-calendar-check-line" 
+              size="64" 
+              color="warning" 
+              class="mb-4"
+            />
+            <h3 class="text-h5 font-weight-bold mb-3">
+              Tu próxima fecha de pago es:
+            </h3>
+            <VChip
+              color="warning"
+              variant="tonal"
+              size="large"
+              class="mb-4 payment-date-chip"
+            >
+              <VIcon icon="ri-calendar-line" start />
+              1 de Septiembre, 2025
+            </VChip>
+            <p class="text-body-1 text-medium-emphasis mb-0">
+              Te enviaremos un recordatorio por correo electrónico 3 días antes de la fecha de vencimiento.
+            </p>
+          </div>
+        </VCardText>
+        
+        <VDivider />
+        
+        <VCardActions class="pa-4 justify-center">
+          <VBtn
+            color="secundary"
+            variant="text"
+            prepend-icon="ri-calendar-line"
+            @click="addToCalendar"
+          >
+            Añadir al calendario
+          </VBtn>
+        </VCardActions>
+      </VCard>
+    </VDialog>
+
+    <!-- Modal de Actualización de Servicios -->
+    <VDialog
+      v-model="showEventDialog"
+      max-width="700"
+      persistent
+    >
+      <eventPageComponent @close="showEventDialog = false" />
+    </VDialog>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { $api } from '@/utils/api'
+import eventPageComponent from './eventPageComponent.vue'
 
 const router = useRouter()
 
 // Referencias para datos del usuario
 const userAvatar = ref(null)
 const userDisplayName = ref('Usuario')
+const startDate = ref('')
+const endDate = ref('')
+const isLoadingMetrics = ref(true)
+const showPaymentDialog = ref(false)
+const showEventDialog = ref(false)
+
+// Métricas principales (reactivas)
+const metrics = ref([
+  {
+    title: 'Correos Enviados',
+    subtitle: 'Entre fechas',
+    value: '0',
+    icon: 'ri-mail-send-line',
+    color: 'info',
+    change: '+0%',
+    trend: 'up'
+  },
+  {
+    title: 'Correos Rebotados',
+    subtitle: 'Entre fechas',
+    value: '0',
+    icon: 'ri-mail-close-line',
+    color: 'error',
+    change: '+0%',
+    trend: 'up'
+  },
+  {
+    title: 'Conteo de Destinatarios',
+    subtitle: 'Entre fechas',
+    value: '0',
+    icon: 'ri-contacts-line',
+    color: 'success',
+    change: '+0%',
+    trend: 'up'
+  },
+  {
+    title: 'Costo Total',
+    subtitle: 'En USD',
+    value: '$0,00',
+    icon: 'ri-money-dollar-circle-line',
+    color: 'warning',
+    change: '+0%',
+    trend: 'up'
+  }
+])
+
+// Función para obtener datos del dashboard
+const fetchDashboardData = async () => {
+  try {
+    isLoadingMetrics.value = true
+    
+    const response = await $api('4e975d0e-1021-45bf-acc8-bd5499a2afaf/dashboard/data', {
+      method: 'GET',
+      onResponseError({ response }) {
+        console.error('Error al obtener información del dashboard:', response)
+      }
+    })
+    
+    console.log('Datos del dashboard recibidos:', response)
+    
+    // Simular un pequeño delay para mostrar mejor el skeleton (opcional)
+    await new Promise(resolve => setTimeout(resolve, 800))
+    
+    // Actualizar las métricas con los datos recibidos
+    if (response) {
+      // Función para formatear números con comas
+      const formatNumber = (num) => {
+        return new Intl.NumberFormat('es-ES').format(num)
+      }
+      
+      // Actualizar Correos Enviados
+      metrics.value[0].value = formatNumber(response.enviados || 0)
+      metrics.value[0].subtitle = `${response.enviados || 0} entre fechas`
+      
+      // Actualizar Correos Recibidos
+      metrics.value[1].value = formatNumber(response.recibidos || 0)
+      metrics.value[1].subtitle = `${response.recibidos || 0} entre fechas`
+      
+      // Actualizar Destinatarios
+      metrics.value[2].value = formatNumber(response.destinatarios || 0)
+      metrics.value[2].subtitle = `${response.destinatarios || 0} entre fechas`
+      
+      // Actualizar Costo (formateado en USD)
+      const costoFormateado = new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: 2
+      }).format(response.costo || 0)
+      metrics.value[3].value = costoFormateado
+      metrics.value[3].subtitle = `Costo total en USD`
+    }
+    
+  } catch (error) {
+    console.error('Error en la petición del dashboard:', error)
+  } finally {
+    isLoadingMetrics.value = false
+  }
+}
 
 // Cargar datos del usuario desde localStorage al montar el componente
 onMounted(() => {
@@ -175,59 +444,82 @@ onMounted(() => {
   } catch (error) {
     console.error('Error al cargar datos del usuario:', error)
   }
+
+  // Establecer fechas por defecto (últimos 7 días) usando fecha local
+  const today = new Date()
+  const year = today.getFullYear()
+  const month = String(today.getMonth() + 1).padStart(2, '0')
+  const day = String(today.getDate()).padStart(2, '0')
+  
+  const sevenDaysAgo = new Date(today)
+  sevenDaysAgo.setDate(today.getDate() - 7)
+  const sevenYear = sevenDaysAgo.getFullYear()
+  const sevenMonth = String(sevenDaysAgo.getMonth() + 1).padStart(2, '0')
+  const sevenDay = String(sevenDaysAgo.getDate()).padStart(2, '0')
+  
+  endDate.value = `${year}-${month}-${day}`
+  startDate.value = `${sevenYear}-${sevenMonth}-${sevenDay}`
+  
+  // Obtener datos del dashboard
+  fetchDashboardData()
 })
 
-// Noticias
-const newsItems = [
+// Acciones rápidas
+const quickActions = [
   {
-    title: 'Nueva actualización del sistema',
-    date: '15 de Junio, 2023',
-    content: 'Hemos lanzado una nueva actualización con mejoras de rendimiento y nuevas funcionalidades.',
-    image: 'https://imgs.search.brave.com/M42mi-D-YOt1m-9mXmZxcVJ25UMRE6qJNkgn0EyKGMQ/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9pbWFn/ZXMuY3RmYXNzZXRz/Lm5ldC9hYXgxY2Zi/d2hxb2cvNDF4MHRI/Q3ZDQlV0RFdTMWI4/STc5Ti9lN2VmOTUy/Y2RlMDkyZjY1YjMw/OWUyZTA4MWZkNTBj/NC9udWNvci1kYXRh/LXN5c3RlbXMuanBn'
+    title: 'Redactar correo',
+    icon: 'ri-add-line',
+    color: 'primary',
+    route: '/correos'
   },
   {
-    title: 'Mantenimiento programado',
-    date: '20 de Junio, 2023',
-    content: 'El sistema estará en mantenimiento el próximo fin de semana para implementar mejoras de seguridad.',
-    image: 'https://cdn.pixabay.com/photo/2016/11/27/21/42/stock-1863880_960_720.jpg'
-  },
-  {
-    title: 'Nuevos módulos disponibles',
-    date: '10 de Junio, 2023',
-    content: 'Se han añadido nuevos módulos para gestión de recursos y seguimiento de proyectos.',
-    image: 'https://media.istockphoto.com/id/1401460590/es/foto/hombre-de-negocios-trabajando-en-una-computadora-port%C3%A1til-con-%C3%ADcono-de-administraci%C3%B3n-de.jpg?s=612x612&w=0&k=20&c=mWmY60IABgxHH6Ja6GP9J9ZZO5kb_uNCXT2WYOfI9Sw='
-  }
-]
-
-// Accesos rápidos
-const quickAccess = [
-  {
-    title: 'Nuevo Proyecto',
-    subtitle: 'Crear un proyecto',
-    icon: 'tabler-plus',
-    color: '#ff8383', 
-    route: '/projects/new'
-  },
-  {
-    title: 'Mis Tareas',
-    subtitle: 'Ver tareas pendientes',
-    icon: 'tabler-list-check',
+    title: 'Suscripción',
+    icon: 'ri-task-line',
     color: 'success',
-    route: '/tasks'
+    route: '/tasks/new'
   },
   {
-    title: 'Reportes',
-    subtitle: 'Analizar estadísticas',
-    icon: 'tabler-chart-bar',
+    title: 'Ver Reportes',
+    icon: 'ri-bar-chart-line',
     color: 'info',
     route: '/reports'
   },
   {
     title: 'Configuración',
-    subtitle: 'Ajustes del sistema',
-    icon: 'tabler-settings',
+    icon: 'ri-settings-line',
     color: 'warning',
     route: '/settings'
+  }
+]
+
+// Actividad reciente
+const recentActivity = [
+  {
+    title: 'Actualización de servicios',
+    description: 'Agendado para: 05/08/2025 10:00 AM',
+    time: 'Hace 2h',
+    icon: 'ri-folder-add-line',
+    color: 'primary',
+    clickable: true,
+    action: 'showEventDialog'
+  },
+  {
+    title: 'Próxima fecha de pago',
+    description: 'Recordar: 06/09/2025',
+    time: 'Hace 4h',
+    icon: 'ri-calendar-schedule-line',
+    color: 'warning',
+    clickable: true,
+    action: 'showPaymentDialog'
+  },
+  {
+    title: 'Factura generada',
+    description: 'Ya puedes acceder a tu factura de Julio de 2025',
+    time: 'Hace 1d',
+    icon: 'ri-file-text-line',
+    color: 'info',
+    clickable: true,
+    url: 'https://documentview.siigo.com/document?data=XOtJbdH5f5r7GKfl2NDfrjF3pF%2FgqL%2F4i4jiWqHobVZ621RUlQUg61K421ab0%2BHhMdhLN0rSbYwEFzSXKWaBIEhR%2B2UudjEm5sKysnJ6LcLAup1xQpZwYxMSRvF3WivX&extraFields=MjpTT0xVQ0lPTkVTSU5GT1JNQVRJQ0FTRUlOR0VOSUVSSUFERVRFTEVDT01VTklDQUNJT05FU1NBUzoxMjkyMjE5OkZhbHNlOjlkYWZmNzhiLTdjZGYtNDg2Yy1hOWUzLWEzZThiZjhkNTZjNjpGYWxzZQ%3D%3D'
   }
 ]
 
@@ -248,6 +540,43 @@ const navigateTo = (route) => {
   router.push(route)
 }
 
+// Función para manejar clics en elementos de actividad
+const handleActivityClick = (activity) => {
+  if (activity.clickable && activity.url) {
+    window.open(activity.url, '_blank')
+  } else if (activity.clickable && activity.action === 'showPaymentDialog') {
+    showPaymentDialog.value = true
+  } else if (activity.clickable && activity.action === 'showEventDialog') {
+    showEventDialog.value = true
+  }
+}
+
+// Función para calcular el porcentaje de rebote
+const calculateBouncePercentage = () => {
+  const enviados = parseInt(metrics.value[0].value.replace(/,/g, '')) || 0
+  const rebotados = parseInt(metrics.value[1].value.replace(/,/g, '')) || 0
+  
+  if (enviados === 0) return '0'
+  
+  const percentage = (rebotados / enviados) * 100
+  return percentage.toFixed(1)
+}
+
+// Función para agregar recordatorio al calendario
+const addToCalendar = () => {
+  const event = {
+    title: 'Fecha de Pago - Hermes',
+    start: '2025-09-01',
+    description: 'Recordatorio: Próxima fecha de pago del servicio'
+  }
+  
+  // Crear URL para Google Calendar
+  const googleCalendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(event.title)}&dates=20250901/20250901&details=${encodeURIComponent(event.description)}`
+  
+  window.open(googleCalendarUrl, '_blank')
+  showPaymentDialog.value = false
+}
+
 definePage({
   meta: {
     permission: 'all'
@@ -256,145 +585,142 @@ definePage({
 </script>
 
 <style scoped>
+/* Usar variables CSS de Vuetify para soporte de temas */
 .dashboard-container {
-  padding-bottom: 24px;
+  padding: 24px;
+  background-color: rgb(var(--v-theme-background));
+  min-height: 100vh;
 }
 
-/* Tarjeta de bienvenida */
-.welcome-card {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(135deg, rgb(var(--v-theme-primary)), #1b337e);
-  color: white;
+.dashboard-header {
+  background-color: rgb(var(--v-theme-surface));
+  border-radius: 8px;
 }
 
-.welcome-pattern {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  opacity: 0.07;
-  background-image: radial-gradient(circle at 1px 1px, white 1px, transparent 0);
-  background-size: 20px 20px;
-  pointer-events: none;
-  z-index: 1;
+.date-picker {
+  min-width: 150px;
 }
 
-.welcome-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 300px;
-  height: 100%;
-  background: rgba(255, 255, 255, 0.15);
-  clip-path: polygon(100% 0, 0% 100%, 100% 100%);
-  z-index: 1;
+.metric-card {
+  transition: all 0.2s ease;
+  background-color: rgb(var(--v-theme-surface));
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.20) !important;
 }
 
-.welcome-card :deep(.v-card-title),
-.welcome-card :deep(.v-card-subtitle),
-.welcome-card :deep(.v-card-text) {
-  color: white !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-  position: relative;
-  z-index: 2;
+.metric-card:hover {
+  box-shadow: 0 4px 12px rgba(var(--v-theme-primary), 0.18);
+  border-color: rgb(var(--v-theme-primary)) !important;
+  background-color: rgba(var(--v-theme-primary), 0.08);
+  /* Opcional: color de texto más visible en hover */
 }
 
-.welcome-avatar {
-  border: 2px solid rgba(255, 255, 255, 0.7);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-  position: relative;
-  z-index: 2;
-}
-
-/* Tarjetas de acceso rápido */
-.access-card {
-  cursor: pointer;
-  transition: all 0.3s ease;
-  height: 100%;
-}
-
-.access-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 8px 16px rgba(var(--v-theme-on-surface-rgb), 0.1) !important;
-}
-
-/* Custom color handling for hex values */
-.access-card[color="#666CFF"] {
-  background-color: rgba(102, 108, 255, 0.15);
-}
-
-.v-avatar[color="#666CFF"] {
-  background-color: rgba(102, 108, 255, 0.2);
-  color: #666CFF;
-}
-
-/* Tarjetas de noticias */
-.news-card {
-  transition: all 0.3s ease;
-  height: 100%;
+.skeleton-content {
+  min-height: 120px;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  justify-content: space-between;
 }
 
-.news-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 8px 16px rgba(var(--v-theme-on-surface-rgb), 0.1) !important;
-  border-color: rgba(var(--v-theme-primary-rgb), 0.3);
+.metric-content {
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 
-.news-image-container {
-  position: relative;
-  overflow: hidden;
-}
-
-.news-image {
-  transition: transform 0.5s ease;
-}
-
-.news-card:hover .news-image {
-  transform: scale(1.05);
-}
-
-.news-date-badge {
-  position: absolute;
-  bottom: 10px;
-  right: 10px;
-  background: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-on-primary));
-  padding: 5px 10px;
-  border-radius: 20px;
-  font-size: 0.8rem;
+.quick-action-btn {
+  height: 56px;
   font-weight: 500;
-  backdrop-filter: blur(4px);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  text-transform: none;
+  letter-spacing: normal;
 }
 
-.news-title {
+.activity-item {
+  padding: 16px 24px;
+  transition: background-color 0.2s ease;
+}
+
+.activity-item.clickable {
+  cursor: pointer;
+}
+
+.activity-item.clickable:hover {
+  background-color: rgba(var(--v-theme-primary), 0.08);
+}
+
+.activity-item:not(:last-child) {
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+}
+
+.system-info .info-item {
+  padding: 0;
+}
+
+/* Usar variables de tema en lugar de colores fijos */
+.v-card {
+  background-color: rgb(var(--v-theme-surface)) !important;
+}
+
+/* Tipografía usando variables de tema */
+.text-h4 {
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.text-h6 {
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.text-medium-emphasis {
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.text-disabled {
+  color: rgba(var(--v-theme-on-surface), 0.4);
+}
+
+/* Responsive adjustments */
+@media (max-width: 960px) {
+  .dashboard-container {
+    padding: 16px;
+  }
+  
+  .dashboard-header {
+    padding: 16px;
+  }
+  
+  .dashboard-header .d-flex {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+}
+
+/* Mejoras adicionales para tema oscuro */
+.v-list-item:hover {
+  background-color: rgba(var(--v-theme-on-surface), 0.04);
+}
+
+.v-progress-linear {
+  background-color: rgba(var(--v-theme-on-surface), 0.1);
+}
+
+/* Estilos para el modal de fecha de pago */
+.payment-date-chip {
   font-size: 1.1rem;
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  font-weight: 600;
+  padding: 12px 24px;
+  height: auto;
 }
 
-.news-content {
-  flex-grow: 1;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.v-dialog .v-card {
+  border-radius: 16px;
+}
+
+.v-dialog .v-card-item {
+  padding: 20px 24px 16px;
+}
+
+.v-dialog .v-card-actions {
+  background-color: #fff;
 }
 </style>
-
-
-
-
-
-
-
-

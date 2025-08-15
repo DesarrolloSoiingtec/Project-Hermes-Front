@@ -1,5 +1,8 @@
+// src/views/apps/chat/useChatStore.js
+import { defineStore } from 'pinia'
+import { chatContactsData, chatMessagesData, userData } from './chatDataMock'
+
 export const useChatStore = defineStore('chat', {
-  // ℹ️ arrow function recommended for full type inference
   state: () => ({
     contacts: [],
     chatsContacts: [],
@@ -7,74 +10,109 @@ export const useChatStore = defineStore('chat', {
     activeChat: null,
   }),
   actions: {
-    async fetchChatsAndContacts(q) {
-      const { data, error } = await useApi(createUrl('/apps/chat/chats-and-contacts', {
-        query: {
-          q,
-        },
-      }))
+    async fetchChatsAndContacts(q = '') {
+      // Simulamos la petición usando datos locales
+      const filteredContacts = chatContactsData.filter(contact =>
+        !q || contact.fullName.toLowerCase().includes(q.toLowerCase())
+      )
 
-      if (error.value) {
-        console.log(error.value)
-      }
-      else {
-        const { chatsContacts, contacts, profileUser } = data.value
+      this.chatsContacts = filteredContacts
+      this.contacts = [...filteredContacts] // Podríamos tener contactos adicionales
+      this.profileUser = userData
 
-        this.chatsContacts = chatsContacts
-        this.contacts = contacts
-        this.profileUser = profileUser
-      }
+      return { chatsContacts: this.chatsContacts, contacts: this.contacts }
     },
+
     async getChat(userId) {
-      const res = await $api(`/apps/chat/chats/${userId}`)
+      // Buscamos el contacto correspondiente
+      const contact = this.chatsContacts.find(c => c.id === parseInt(userId))
 
-      this.activeChat = res
-    },
-    async sendMsg(message) {
-      const senderId = this.profileUser?.id
-
-      const response = await $api(`apps/chat/chats/${this.activeChat?.contact.id}`, {
-        method: 'POST',
-        body: { message, senderId },
-      })
-
-      const { msg, chat } = response
-
-      // ? If it's not undefined => New chat is created (Contact is not in list of chats)
-      if (chat !== undefined) {
-        const activeChat = this.activeChat
-
-        this.chatsContacts.push({
-          ...activeChat.contact,
+      if (contact) {
+        // Simulamos la respuesta del API
+        this.activeChat = {
+          contact,
           chat: {
-            id: chat.id,
-            lastMessage: [],
-            unseenMsgs: 0,
-            messages: [msg],
-          },
-        })
-        if (this.activeChat) {
-          this.activeChat.chat = {
-            id: chat.id,
-            messages: [msg],
-            unseenMsgs: 0,
-            userId: this.activeChat?.contact.id,
+            id: contact.chat.id,
+            userId: contact.id,
+            unseenMsgs: contact.chat.unseenMsgs,
+            messages: chatMessagesData[userId] || []
           }
         }
       }
-      else {
-        this.activeChat?.chat?.messages.push(msg)
+
+      return this.activeChat
+    },
+
+    async sendMsg(message) {
+      const senderId = this.profileUser?.id
+
+      // Creamos un nuevo mensaje
+      const msg = {
+        message,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        senderId,
+        feedback: {
+          isSent: true,
+          isDelivered: true,
+          isRead: false
+        }
       }
 
-      // Set Last Message for active contact
+      if (!this.activeChat.chat.id) {
+        // Simular creación de nuevo chat
+        const chatId = Date.now()
+        const chat = {
+          id: chatId,
+          messages: [msg],
+          unseenMsgs: 0,
+          userId: this.activeChat.contact.id
+        }
+
+        this.chatsContacts.push({
+          ...this.activeChat.contact,
+          chat: {
+            id: chatId,
+            lastMessage: msg,
+            unseenMsgs: 0
+          }
+        })
+
+        this.activeChat.chat = chat
+
+        return { msg, chat }
+      }
+
+      // Añadir mensaje al chat existente
+      this.activeChat.chat.messages.push(msg)
+
+      // Actualizar último mensaje
       const contact = this.chatsContacts.find(c => {
         if (this.activeChat)
           return c.id === this.activeChat.contact.id
-        
+
         return false
       })
 
-      contact.chat.lastMessage = msg
+      if (contact) {
+        contact.chat.lastMessage = msg
+      }
+
+      // Simular respuesta automática después de 1 segundo
+      setTimeout(() => {
+        const autoReply = {
+          message: '¡Gracias por tu mensaje! Te responderé pronto.',
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          senderId: this.activeChat.contact.id
+        }
+
+        this.activeChat.chat.messages.push(autoReply)
+
+        if (contact) {
+          contact.chat.lastMessage = autoReply
+        }
+      }, 1000)
+
+      return { msg }
     },
   },
 })

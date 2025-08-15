@@ -15,14 +15,7 @@ const userProfileList = [
     icon: 'ri-settings-4-line',
     title: 'Configuración',
     href: '#',
-  },
-  { type: 'divider' },
-  {
-    type: 'navItem',
-    icon: 'ri-question-line',
-    title: 'FAQ',
-    href: '#',
-  },
+  }
 ]
 
 const user = localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null;
@@ -118,7 +111,7 @@ const logout = async () => {
             <VListItem class="px-4">
               <VBtn
                 block
-                color="error"
+                color="primary"
                 size="small"
                 append-icon="ri-logout-box-r-line"
                 @click="logout()"

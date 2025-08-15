@@ -15,7 +15,7 @@ export const { themeConfig, layoutConfig } = defineThemeConfig({
 
     // Fixed logo implementation
     logo: h('img', { 
-      src: '/MedyserLogo.png',
+      src: '/completo_negro_naranja.png',
       alt: 'Medyser Logo',
       style: 'height: 45px;' 
     }),
