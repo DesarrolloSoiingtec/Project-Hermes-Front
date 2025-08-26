@@ -1,460 +1,455 @@
 <template>
   <VDialog 
     v-model="localShowDialog" 
-    max-width="900"
+    max-width="800"
     persistent
     scrollable
-    transition="dialog-bottom-transition"
+    transition="dialog-transition"
+    class="compose-dialog"
   >
-    <VCard elevation="12">
-      <!-- Header más compacto y elegante -->
-      <VToolbar 
-        flat 
-        :color="isDraft ? 'orange-darken-2' : 'primary'" 
-        dark
-        density="compact"
-        class="px-4"
-      >
-        <VIcon icon="ri-mail-line" size="20" />
-        <VToolbarTitle class="text-h6 font-weight-medium text-white">
-          {{ editingEmail ? 'Editar borrador' : 'Nuevo mensaje' }}
-        </VToolbarTitle>
-        
-        <VSpacer />
-        
-        <VChip 
-          v-if="autoSaving" 
-          size="small" 
-          variant="outlined" 
-          color="white"
-          class="mr-3"
-        >
-          <VIcon icon="ri-save-line" start size="14" />
-          <span class="text-white">Guardando...</span>
-        </VChip>
-        
-        <VBtn 
-          icon="ri-subtract-line" 
-          variant="text" 
-          @click="minimizeCompose" 
-          size="small"
-          color="white"
-          class="mr-1"
-        />
-        <VBtn 
-          icon="ri-close-line" 
-          variant="text" 
-          @click="closeComposeDialog" 
-          size="small"
-          color="white"
-        />
-      </VToolbar>
+    <VCard elevation="0" class="compose-card" flat>
+      <!-- Header ultra compacto -->
+      <VCard flat class="header-section">
+        <div class="d-flex align-center justify-space-between pa-3">
+          <div class="d-flex align-center gap-2">
+            <VIcon 
+              :icon="isDraft ? 'ri-draft-line' : 'ri-mail-line'" 
+              size="20" 
+              :color="isDraft ? 'orange-darken-2' : 'primary'"
+            />
+            <h3 class="text-subtitle-1 font-weight-medium mb-0">
+              {{ editingEmail ? 'Editar borrador' : 'Nuevo mensaje' }}
+            </h3>
+          </div>
+          
+          <div class="d-flex align-center">
+            <VFadeTransition>
+              <VChip 
+                v-if="autoSaving" 
+                size="x-small" 
+                variant="text" 
+                color="primary"
+                class="mr-2"
+              >
+                <VIcon icon="ri-refresh-line" size="12" class="rotating" />
+                <span class="ml-1 text-caption">Guardando</span>
+              </VChip>
+            </VFadeTransition>
+            
+            <VBtn 
+              icon="ri-subtract-line" 
+              variant="text" 
+              @click="minimizeCompose" 
+              size="x-small"
+              density="compact"
+            />
+            <VBtn 
+              icon="ri-close-line" 
+              variant="text" 
+              @click="closeComposeDialog" 
+              size="x-small"
+              density="compact"
+            />
+          </div>
+        </div>
+      </VCard>
 
       <VCardText class="pa-0">
         <VForm ref="composeForm" @submit.prevent="sendEmail">
-          <!-- Contenedor con menos padding -->
-          <div class="pa-4">
-            <!-- Campo Para mejorado con input directo -->
-            <VTextField
-              v-model="emailToInput"
-              label="Para"
-              variant="outlined"
-              density="compact"
-              prepend-inner-icon="ri-user-line"
-              placeholder="ejemplo@correo.com"
-              @keydown.enter="addEmailRecipient"
-              :rules="[rules.emailFormat]"
-              hint="Presiona Enter para agregar múltiples destinatarios"
-              persistent-hint
-              class="mb-2"
-            >
-              <template v-slot:append-inner>
-                <VBtn
-                  icon="ri-add-line"
-                  variant="text"
+          <div class="form-container">
+            <!-- Recipients compacto -->
+            <div class="recipient-row">
+              <VTextField
+                v-model="emailToInput"
+                label="Para"
+                variant="plain"
+                density="compact"
+                placeholder="correo@ejemplo.com"
+                @keydown.enter="addEmailRecipient"
+                :rules="[rules.emailFormat]"
+                hide-details
+                class="recipient-field"
+              >
+                <template v-slot:prepend>
+                  <span class="field-label">Para</span>
+                </template>
+                <template v-slot:append-inner>
+                  <VBtn
+                    v-if="emailToInput"
+                    icon="ri-add-line"
+                    variant="text"
+                    size="x-small"
+                    @click="addEmailRecipient"
+                    :disabled="!isValidEmail(emailToInput)"
+                    density="compact"
+                  />
+                </template>
+              </VTextField>
+
+              <!-- Chips minimalistas inline -->
+              <div v-if="newEmail.to.length > 0" class="recipient-chips-inline">
+                <VChip
+                  v-for="(email, index) in newEmail.to"
+                  :key="index"
+                  closable
                   size="x-small"
-                  @click="addEmailRecipient"
-                  :disabled="!isValidEmail(emailToInput)"
-                />
-              </template>
-            </VTextField>
+                  variant="tonal"
+                  @click:close="removeRecipient(index)"
+                  class="recipient-chip-mini"
+                >
+                  {{ email }}
+                </VChip>
+              </div>
 
-            <!-- Chips de destinatarios -->
-            <div v-if="newEmail.to.length > 0" class="mb-3">
-              <VChip
-                v-for="(email, index) in newEmail.to"
-                :key="index"
-                closable
-                size="small"
-                color="primary"
-                variant="tonal"
-                class="ma-1"
-                @click:close="removeRecipient(index)"
-              >
-                <VIcon icon="ri-mail-line" start size="14" />
-                {{ email }}
-              </VChip>
-            </div>
-
-            <!-- CC y CCO - Mostrar solo si es necesario -->
-            <VExpandTransition>
-              <VRow v-if="showCcBcc" dense class="mb-2">
-                <VCol cols="12" md="6">
-                  <VTextField
-                    v-model="emailCcInput"
-                    label="CC"
-                    variant="outlined"
-                    density="compact"
-                    prepend-inner-icon="ri-user-add-line"
-                    placeholder="cc@ejemplo.com"
-                    @keydown.enter="addCcRecipient"
-                    hide-details
-                  />
-                </VCol>
-                <VCol cols="12" md="5">
-                  <VTextField
-                    v-model="emailBccInput"
-                    label="CCO"
-                    variant="outlined"
-                    density="compact"
-                    prepend-inner-icon="ri-user-star-line"
-                    placeholder="cco@ejemplo.com"
-                    @keydown.enter="addBccRecipient"
-                    hide-details
-                  />
-                </VCol>
-                <VCol cols="12" md="1" class="d-flex align-center justify-center">
-                  <VBtn 
-                    variant="text" 
-                    size="small" 
-                    @click="showCcBcc = false"
-                    color="primary"
-                  >
-                    Ocultar
-                  </VBtn>
-                </VCol>
-              </VRow>
-            </VExpandTransition>
-            
-            <!-- Botón para mostrar CC/CCO -->
-            <div v-if="!showCcBcc" class="text-right mb-2">
+              <!-- CC/BCC Toggle minimalista -->
               <VBtn 
+                v-if="!showCcBcc"
                 variant="text" 
-                size="small" 
+                size="x-small" 
                 @click="showCcBcc = true"
-                color="primary"
+                class="cc-toggle"
+                density="compact"
               >
-                <VIcon icon="ri-add-line" start size="14" />
                 CC/CCO
               </VBtn>
             </div>
 
-            <!-- Asunto más compacto -->
+            <!-- CC/BCC ultra compacto -->
+            <VExpandTransition>
+              <div v-if="showCcBcc" class="cc-bcc-row">
+                <VTextField
+                  v-model="emailCcInput"
+                  variant="plain"
+                  density="compact"
+                  placeholder="CC"
+                  @keydown.enter="addCcRecipient"
+                  hide-details
+                  class="cc-field"
+                >
+                  <template v-slot:prepend>
+                    <span class="field-label">CC</span>
+                  </template>
+                </VTextField>
+                
+                <VDivider vertical class="mx-2" />
+                
+                <VTextField
+                  v-model="emailBccInput"
+                  variant="plain"
+                  density="compact"
+                  placeholder="CCO"
+                  @keydown.enter="addBccRecipient"
+                  hide-details
+                  class="cc-field"
+                >
+                  <template v-slot:prepend>
+                    <span class="field-label">CCO</span>
+                  </template>
+                </VTextField>
+              </div>
+            </VExpandTransition>
+
+            <!-- Asunto minimalista -->
             <VTextField
               v-model="newEmail.subject"
-              label="Asunto"
-              variant="outlined"
+              variant="plain"
               density="compact"
-              prepend-inner-icon="ri-text"
               :rules="[rules.required]"
-              :counter="100"
-              maxlength="100"
-              class="mb-3"
               hide-details="auto"
-            />
-
-            <!-- Editor de contenido simplificado -->
-            <VCard variant="outlined" class="mb-3">
-              <!-- Toolbar del editor más compacto -->
-              <VToolbar density="compact" flat color="grey-lighten-4">
-                <VBtnToggle
-                  v-model="textFormat"
-                  multiple
-                  density="compact"
-                  variant="text"
-                  divided
-                  class="format-buttons no-border-inline-end"
-                >
-                  <VBtn value="bold" size="small" @click="applyFormat('bold')">
-                  <VIcon icon="ri-bold" size="16" />
-                  </VBtn>
-                  <VBtn value="italic" size="small" @click="applyFormat('italic')">
-                  <VIcon icon="ri-italic" size="16" />
-                  </VBtn>
-                  <VBtn value="underline" size="small" @click="applyFormat('underline')">
-                  <VIcon icon="ri-underline" size="16" />
-                  </VBtn>
-                </VBtnToggle>
-                
-                <VDivider vertical class="mx-2" />
-                
-                <VBtn icon="ri-list-unordered" size="small" variant="text" @click="insertList('ul')" />
-                <VBtn icon="ri-list-ordered-2" size="small" variant="text" @click="insertList('ol')" />
-                
-                <VDivider vertical class="mx-2" />
-                
-                <VBtn icon="ri-link" size="small" variant="text" @click="insertLink" />
-                
-                <VSpacer />
-                
-                <!-- Plantillas -->
-                <VMenu>
-                  <template v-slot:activator="{ props }">
-                    <VBtn 
-                      variant="text" 
-                      size="small" 
-                      v-bind="props"
-                    >
-                      <VIcon icon="ri-file-text-line" start size="14" />
-                      Plantillas
-                    </VBtn>
-                  </template>
-                  <VList density="compact">
-                    <VListItem 
-                      v-for="template in emailTemplates" 
-                      :key="template.id"
-                      @click="applyTemplate(template)"
-                      :title="template.name"
-                      :subtitle="template.description"
-                    />
-                  </VList>
-                </VMenu>
-
-                <VBtn
-                  icon="ri-sparkling-line"
-                  variant="text"
-                  size="small"
-                  @click="openAIChat"
-                  color="primary"
-                />
-              </VToolbar>
-              
-              <!-- Área de texto con preview formateado -->
-              <div class="text-editor-container">
-                <!-- Vista de preview (solo lectura con formato visual) -->
-                <div 
-                  v-if="showFormattedPreview && newEmail.content && !isEditing"
-                  class="formatted-preview pa-3"
-                  v-html="formatTextForDisplay(newEmail.content)"
-                  @click="startEditing"
-                  @dblclick="startEditing"
-                ></div>
-                
-                <!-- Textarea real (oculto cuando se muestra el preview) -->
-                <VTextarea
-                  ref="contentTextarea"
-                  v-model="newEmail.content"
-                  placeholder="Escribe tu mensaje aquí..."
-                  variant="plain"
-                  rows="10"
-                  hide-details
-                  :rules="[rules.required]"
-                  :class="['pa-3', { 'textarea-hidden': showFormattedPreview && newEmail.content && !isEditing }]"
-                  @keydown.ctrl.enter="sendEmail"
-                  @focus="startEditing"
-                  @blur="handleTextareaBlur"
-                  @mousedown="startEditing"
-                />
-                
-                <!-- Toggle para alternar entre vista raw y formateada -->
-                <VBtn
-                  v-if="newEmail.content && hasFormattedContent"
-                  icon
-                  size="x-small"
-                  variant="text"
-                  class="preview-toggle"
-                  @click="togglePreview"
-                  @mousedown.prevent
-                  :color="showFormattedPreview ? 'primary' : 'grey'"
-                >
-                  <VIcon :icon="showFormattedPreview ? 'ri-eye-line' : 'ri-code-line'" size="14" />
-                </VBtn>
-              </div>
-              
-              <!-- Barra de estado -->
-              <VDivider />
-              <div class="d-flex align-center pa-2 text-caption grey--text">
-                <VIcon icon="ri-text" size="14" class="mr-1" />
-                {{ wordCount }} palabras | {{ characterCount }} caracteres
-                <VSpacer />
-                <span class="text-caption">Ctrl+Enter para enviar</span>
-              </div>
-            </VCard>
-
-            <!-- Sistema de Alertas -->
-            <div v-if="alerts.length > 0" class="alerts-container mb-3">
-              <VAlert
-                v-for="alert in alerts"
-                :key="alert.id"
-                v-model="alert.show"
-                variant="tonal"
-                density="compact"
-                :color="getAlertColor(alert.type)"
-                border="start"
-                class="mb-2"
-                closable
-                @click:close="hideAlert(alert.id)"
-              >
-                <template v-slot:prepend>
-                  <VIcon :icon="getAlertIcon(alert.type)" />
-                </template>
-                {{ alert.message }}
-              </VAlert>
-            </div>
-
-            <!-- Alerta específica para archivos adjuntos -->
-            <VAlert
-              v-if="newEmail.attachments.length > 0"
-              variant="tonal"
-              density="compact"
-              color="info"
-              border="start"
-              class="mb-3"
+              placeholder="Asunto"
+              class="subject-field"
             >
               <template v-slot:prepend>
-                <VIcon icon="ri-attachment-line" />
+                <span class="field-label">Asunto</span>
               </template>
-              {{ newEmail.attachments.length }} archivo(s) adjunto(s) - {{ totalAttachmentSize }}
-            </VAlert>
+            </VTextField>
 
-            <!-- Archivos adjuntos -->
-            <VSlideYTransition>
-              <VCard v-if="newEmail.attachments.length" flat color="grey-lighten-5" class="pa-3 mb-3">
-                <div class="text-subtitle-2 mb-2 d-flex align-center">
-                  <VIcon icon="ri-attachment-line" class="mr-2" size="16" />
-                  Archivos adjuntos ({{ totalAttachmentSize }})
+            <!-- Editor simplificado -->
+            <div class="editor-wrapper">
+              <!-- Toolbar minimalista -->
+              <div class="mini-toolbar">
+                <div class="format-buttons">
+                  <VBtn 
+                    icon="ri-bold" 
+                    size="x-small" 
+                    variant="text"
+                    @click="applyFormat('bold')"
+                    density="compact"
+                  />
+                  <VBtn 
+                    icon="ri-italic" 
+                    size="x-small" 
+                    variant="text"
+                    @click="applyFormat('italic')"
+                    density="compact"
+                  />
+                  <VBtn 
+                    icon="ri-underline" 
+                    size="x-small" 
+                    variant="text"
+                    @click="applyFormat('underline')"
+                    density="compact"
+                  />
+                  
+                  <VDivider vertical class="mx-1" />
+                  
+                  <VBtn 
+                    icon="ri-list-unordered" 
+                    size="x-small" 
+                    variant="text"
+                    @click="insertList('ul')"
+                    density="compact"
+                  />
+                  <VBtn 
+                    icon="ri-link" 
+                    size="x-small" 
+                    variant="text"
+                    @click="insertLink"
+                    density="compact"
+                  />
                 </div>
                 
-                <VRow dense>
-                  <VCol
+                <VSpacer />
+                
+                <div class="toolbar-actions">
+                  <VMenu>
+                    <template v-slot:activator="{ props }">
+                      <VBtn 
+                        variant="text" 
+                        size="x-small" 
+                        v-bind="props"
+                        density="compact"
+                        style="padding:4px 8px;border-radius:999px;min-width:40px;display:inline-flex;align-items:center;gap:8px;background:rgba(var(--v-theme-on-surface),0.04);border:1px solid rgba(var(--v-border-color),0.06);box-shadow: none;"
+
+                      >
+                        <VIcon icon="ri-file-text-line" size="14" />
+                        <span class="ml-1 text-caption">Plantillas</span>
+                      </VBtn>
+                    </template>
+                    <VList density="compact" class="minimal-menu">
+                      <VListItem 
+                        v-for="template in emailTemplates" 
+                        :key="template.id"
+                        @click="applyTemplate(template)"
+                        :title="template.name"
+                        density="compact"
+                      />
+                    </VList>
+                  </VMenu>
+                  
+                  <VBtn 
+                    variant="text" 
+                    size="x-small"
+                    @click="insertSignature"
+                    density="compact"
+                    class="signature-btn-mini"
+                    style="padding:4px 8px;border-radius:999px;min-width:40px;display:inline-flex;align-items:center;gap:8px;background:rgba(var(--v-theme-on-surface),0.04);border:1px solid rgba(var(--v-border-color),0.06);box-shadow: none;"
+                    aria-label="Insertar firma"
+                    >
+                    <VIcon icon="ri-quill-pen-line" size="14" />
+                    <span class="ml-1 text-caption" style="line-height:1;">Firma</span>
+                  </VBtn>
+
+                  <VBtn 
+                    variant="tonal" 
+                    size="x-small"
+                    @click="openAIChat"
+                    color="primary"
+                    density="compact"
+                    style="padding:4px 8px;border-radius:999px;min-width:40px;display:inline-flex;align-items:center;gap:8px;background:rgba(var(--v-theme-on-surface),0.04);border:1px solid rgba(var(--v-border-color),0.06);box-shadow: none;"
+                    class="ai-btn-mini"
+                  >
+                    <VIcon icon="ri-sparkling-line" size="14" />
+                    <span class="ml-1 text-caption">Asistente IA</span>
+                  </VBtn>
+                </div>
+              </div>
+              
+              <!-- Textarea compacto -->
+              <VTextarea
+                ref="contentTextarea"
+                v-model="newEmail.content"
+                placeholder="Redacta tu mensaje aquí... (Ctrl+Enter para enviar)"
+                variant="plain"
+                rows="8"
+                hide-details
+                :rules="[rules.required]"
+                class="content-textarea-mini"
+                @keydown.ctrl.enter="sendEmail"
+                auto-grow
+                max-rows="12"
+              />
+              
+              <!-- Barra de estado minimalista -->
+              <div class="mini-status-bar">
+                <span class="text-caption text-medium-emphasis">
+                  {{ wordCount }} palabras • {{ characterCount }} caracteres
+                </span>
+                <span class="text-caption text-medium-emphasis">
+                  Ctrl+Enter para enviar
+                </span>
+              </div>
+            </div>
+
+            <!-- Attachments compacto (si hay) -->
+            <VExpandTransition>
+              <div v-if="newEmail.attachments.length" class="attachments-mini">
+                <div class="attachments-header-mini">
+                  <VIcon icon="ri-attachment-2" size="14" class="mr-1" />
+                  <span class="text-caption">{{ newEmail.attachments.length }} archivo(s) • {{ totalAttachmentSize }}</span>
+                </div>
+                <div class="attachment-chips">
+                  <VChip
                     v-for="(file, index) in newEmail.attachments"
                     :key="index"
-                    cols="12"
-                    sm="6"
-                    md="4"
+                    closable
+                    size="x-small"
+                    variant="outlined"
+                    @click:close="removeAttachment(index)"
+                    class="attachment-chip"
                   >
-                    <VCard variant="outlined" density="compact">
-                      <VListItem density="compact">
-                        <template v-slot:prepend>
-                          <VIcon 
-                            :icon="getFileIcon(file.name)" 
-                            :color="getFileColor(file.name)"
-                            size="20"
-                          />
-                        </template>
-                        <VListItemTitle class="text-body-2">
-                          {{ file.name }}
-                        </VListItemTitle>
-                        <VListItemSubtitle>
-                          {{ formatFileSize(file.size) }}
-                        </VListItemSubtitle>
-                        <template v-slot:append>
-                          <VBtn 
-                            icon="ri-close-line"
-                            size="x-small" 
-                            variant="text"
-                            @click="removeAttachment(index)"
-                          />
-                        </template>
-                      </VListItem>
-                    </VCard>
-                  </VCol>
-                </VRow>
-              </VCard>
-            </VSlideYTransition>
+                    <VIcon :icon="getFileIcon(file.name)" size="12" start />
+                    {{ file.name }}
+                  </VChip>
+                </div>
+              </div>
+            </VExpandTransition>
           </div>
         </VForm>
       </VCardText>
 
-      <VDivider />
+      <!-- Footer de acciones ultra compacto -->
+      <VCard flat class="actions-footer">
+        <VCardText class="pa-3">
+          <div class="d-flex align-center justify-space-between">
+            <div class="d-flex gap-2">
+              <VBtn 
+                color="primary" 
+                variant="flat"
+                @click="sendEmail"
+                :loading="sending"
+                :disabled="!canSend"
+                size="small"
+                class="send-btn-mini"
+              >
+                <VIcon icon="ri-send-plane-line" size="14" start />
+                Enviar
+              </VBtn>
+              
+              <VBtn
+                variant="outlined"
+                @click="saveDraft"
+                :loading="savingDraft"
+                size="small"
+              >
+                <VIcon icon="ri-save-line" size="14" start />
+                Guardar Borrador
+              </VBtn>
+            </div>
 
-      <!-- Acciones optimizadas -->
-      <VCardActions class="pa-4">
-        <!-- Botones principales -->
-        <VBtn 
-          color="primary" 
-          variant="flat"
-          @click="sendEmail"
-          :loading="sending"
-          :disabled="!canSend"
-          prepend-icon="ri-send-plane-line"
-        >
-          Enviar
-        </VBtn>
-        
-        <VBtn
-          variant="outlined"
-          @click="saveDraft"
-          :loading="savingDraft"
-          prepend-icon="ri-save-line"
-        >
-          Guardar
-        </VBtn>
-
-        <VSpacer />
-
-        <!-- Acciones secundarias: selector mini para adjuntar archivos -->
-        <VMenu>
-          <template v-slot:activator="{ props }">
-            <VBtn
-              icon="ri-attachment-line"
-              variant="text"
-              size="small"
-              v-bind="props"
-            />
-          </template>
-          <VList density="compact">
-            <VListItem @click="attachFile">
-              <VListItemTitle>Desde mi computadora</VListItemTitle>
-              <VListItemSubtitle>Cargar un archivo</VListItemSubtitle>
-            </VListItem>
-            <VListItem @click="openLibraryPicker">
-              <VListItemTitle>Seleccionar Archivo</VListItemTitle>
-              <VListItemSubtitle>Seleccionar de la librería</VListItemSubtitle>
-            </VListItem>
-          </VList>
-        </VMenu>
-        
-        <VBtn
-          icon="ri-timer-line"
-          variant="text"
-          @click="scheduleEmail"
-          size="small"
-        />
-        
-        <VMenu>
-          <template v-slot:activator="{ props }">
-            <VBtn 
-              icon="ri-more-2-line"
-              variant="text"
-              size="small"
-              v-bind="props"
-            />
-          </template>
-          <VList density="compact">
-            <VListItem @click="setEmailPriority('high')">
-              <template v-slot:prepend>
-                <VIcon icon="ri-flag-line" color="error" size="18" />
-              </template>
-              <VListItemTitle>Alta prioridad</VListItemTitle>
-            </VListItem>
-            <VListItem @click="requestReadReceipt">
-              <template v-slot:prepend>
-                <VIcon icon="ri-eye-line" size="18" />
-              </template>
-              <VListItemTitle>Confirmación de lectura</VListItemTitle>
-            </VListItem>
-            <VListItem @click="insertSignature">
-              <template v-slot:prepend>
-                <VIcon icon="ri-quill-pen-line" size="18" />
-              </template>
-              <VListItemTitle>Insertar firma</VListItemTitle>
-            </VListItem>
-          </VList>
-        </VMenu>
-      </VCardActions>
+            <div class="d-flex gap-2">
+              <!-- Menú de adjuntar: desde biblioteca / desde este equipo -->
+              <VMenu location="top">
+                <template v-slot:activator="{ props }">
+                  <VBtn
+                    variant="outlined"
+                    size="small"
+                    v-bind="props"
+                    class="attach-btn"
+                  >
+                    <VIcon icon="ri-attachment-line" size="14" start />
+                    Adjuntar
+                  </VBtn>
+                </template>
+                <VList density="compact" class="minimal-menu">
+                  <VListItem @click="openLibraryPicker" density="compact">
+                    <template v-slot:prepend>
+                      <VIcon icon="ri-folder-line" size="14" />
+                    </template>
+                    <VListItemTitle class="text-caption">Desde biblioteca</VListItemTitle>
+                  </VListItem>
+                  <VListItem @click="attachFile" density="compact">
+                    <template v-slot:prepend>
+                      <VIcon icon="ri-computer-line" size="14" />
+                    </template>
+                    <VListItemTitle class="text-caption">Desde este equipo</VListItemTitle>
+                  </VListItem>
+                </VList>
+              </VMenu>
+              
+              <VBtn
+                variant="outlined"
+                size="small"
+                @click="scheduleEmail"
+              >
+                <VIcon icon="ri-time-line" size="14" start />
+                Programar
+              </VBtn>
+              
+              <VMenu location="top">
+                <template v-slot:activator="{ props }">
+                  <VBtn 
+                    variant="outlined"
+                    size="small"
+                    v-bind="props"
+                  >
+                    <VIcon icon="ri-more-line" size="14" start />
+                    Opciones
+                  </VBtn>
+                </template>
+                <VList density="compact" class="minimal-menu">
+                  <VListItem @click="setEmailPriority('high')" density="compact">
+                    <template v-slot:prepend>
+                      <VIcon icon="ri-flag-line" size="14" />
+                    </template>
+                    <VListItemTitle class="text-caption">Alta prioridad</VListItemTitle>
+                  </VListItem>
+                  <VListItem @click="requestReadReceipt" density="compact">
+                    <template v-slot:prepend>
+                      <VIcon icon="ri-eye-line" size="14" />
+                    </template>
+                    <VListItemTitle class="text-caption">Confirmación de lectura</VListItemTitle>
+                  </VListItem>
+                  <!-- "Desde biblioteca" removido intencionalmente -->
+                </VList>
+              </VMenu>
+            </div>
+          </div>
+        </VCardText>
+      </VCard>
     </VCard>
   </VDialog>
+
+  <!-- Sistema de alertas flotantes -->
+  <VSnackbar
+    v-for="alert in alerts"
+    :key="alert.id"
+    v-model="alert.show"
+    :color="getAlertColor(alert.type)"
+    :timeout="3000"
+    location="top right"
+    variant="flat"
+    class="alert-snackbar"
+  >
+    <VIcon :icon="getAlertIcon(alert.type)" size="16" class="mr-2" />
+    {{ alert.message }}
+  </VSnackbar>
+
+  <!-- Sistema de alertas minimalista -->
+  <div v-if="alerts.length > 0" class="alerts-container-mini">
+    <VSnackbar
+      v-for="alert in alerts"
+      :key="alert.id"
+      v-model="alert.show"
+      :color="getAlertColor(alert.type)"
+      timeout="3000"
+      location="top right"
+      variant="flat"
+      class="alert-snackbar"
+    >
+      {{ alert.message }}
+    </VSnackbar>
+  </div>
 
   <!-- Input de archivo oculto -->
   <input
@@ -465,31 +460,43 @@
     @change="handleFileSelect"
   />
 
-  <!-- Mini selector: Librería de archivos local (simulada) -->
-  <VDialog v-model="showLibraryDialog" max-width="480">
+  <!-- Selector de biblioteca simplificado -->
+  <VDialog v-model="showLibraryDialog" max-width="400">
     <VCard>
-      <VCardTitle>Seleccionar archivo desde librería</VCardTitle>
-      <VCardText>
+      <VCardTitle class="text-subtitle-1 pa-3">Seleccionar desde biblioteca</VCardTitle>
+      <VDivider />
+      <VCardText class="pa-2">
         <VList density="compact">
-          <VListItem v-for="file in libraryFiles" :key="file.id" @click="selectLibraryFile(file)">
+          <VListItem 
+            v-for="file in libraryFiles" 
+            :key="file.id" 
+            @click="selectLibraryFile(file)"
+            density="compact"
+          >
             <template v-slot:prepend>
-              <VIcon icon="ri-file-line" />
+              <VIcon icon="ri-file-line" size="14" />
             </template>
-            <VListItemTitle>{{ file.name }}</VListItemTitle>
-            <VListItemSubtitle>{{ formatFileSize(file.size) }}</VListItemSubtitle>
+            <VListItemTitle class="text-caption">{{ file.name }}</VListItemTitle>
+            <VListItemSubtitle class="text-caption">{{ formatFileSize(file.size) }}</VListItemSubtitle>
           </VListItem>
         </VList>
       </VCardText>
-      <VCardActions>
+      <VCardActions class="pa-2">
         <VSpacer />
-        <VBtn variant="text" @click="showLibraryDialog = false">Cerrar</VBtn>
+        <VBtn variant="text" size="small" @click="showLibraryDialog = false">Cerrar</VBtn>
       </VCardActions>
     </VCard>
+  </VDialog>
+
+  <!-- Modal IA -->
+  <VDialog v-model="showIADialog" max-width="900" scrollable>
+    <IAComponent @close="showIADialog = false" />
   </VDialog>
 </template>
 
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue'
+import IAComponent from './IAComponent.vue'
 
 // Props y Emits
 const props = defineProps({
@@ -528,13 +535,21 @@ const blurTimeout = ref(null)
 // Sistema de alertas
 const alerts = ref([])
 
+// Estado del diálogo IA
+const showIADialog = ref(false)
+
 // Inputs separados para los campos de email
 const emailToInput = ref('')
 const emailCcInput = ref('')
 const emailBccInput = ref('')
 
 const openAIChat = () => {
-  showAlert('Chat con IA - Próximamente', 'info')
+  showIADialog.value = true
+}
+
+const handleGeneratedContent = (content) => {
+  newEmail.value.content = content
+  showAlert('Contenido generado por IA aplicado', 'success')
 }
 
 // Funciones del sistema de alertas
@@ -1140,104 +1155,580 @@ watch(() => props.modelValue, (newVal) => {
 </script>
 
 <style scoped>
-/* Estilos mínimos usando utilidades de Vuetify */
-.v-dialog .v-card {
+/* Diseño minimalista y compacto */
+.compose-dialog {
+  transition: all 0.2s ease;
+}
+
+.compose-card {
   border-radius: 8px !important;
+  overflow: hidden;
+  background: rgb(var(--v-theme-surface));
 }
 
-.v-textarea :deep(.v-field__input) {
-  font-family: system-ui, -apple-system, sans-serif;
-  line-height: 1.6;
+/* Header minimalista */
+.header-section {
+  background: rgb(var(--v-theme-surface));
+  border-bottom: 1px solid rgba(var(--v-border-color), 0.08);
 }
 
-/* Hover effects usando las variables de Vuetify */
-.v-btn:hover {
-  opacity: 0.9;
+/* Container principal compacto */
+.form-container {
+  padding: 16px;
+  gap: 0;
+  display: flex;
+  flex-direction: column;
 }
 
-.v-chip {
+/* Campos de destinatarios minimalistas */
+.recipient-row {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid rgba(var(--v-border-color), 0.08);
+  padding: 8px 0;
+  gap: 8px;
+}
+
+.field-label {
+  color: rgba(var(--v-theme-on-surface), 0.6);
   font-size: 0.875rem;
+  min-width: 45px;
+  font-weight: 500;
 }
 
-/* Responsive */
+.recipient-field {
+  flex: 1;
+}
+
+.recipient-field :deep(.v-field__input) {
+  padding: 4px 0 !important;
+  min-height: 32px !important;
+}
+
+.recipient-chips-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 50%;
+}
+
+.recipient-chip-mini {
+  height: 20px !important;
+  font-size: 0.75rem !important;
+}
+
+.cc-toggle {
+  color: rgba(var(--v-theme-primary), 0.8);
+  font-size: 0.75rem;
+  padding: 0 8px;
+}
+
+/* CC/BCC row */
+.cc-bcc-row {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid rgba(var(--v-border-color), 0.08);
+  padding: 8px 0;
+  gap: 8px;
+}
+
+.cc-field {
+  flex: 1;
+}
+
+.cc-field :deep(.v-field__input) {
+  padding: 4px 0 !important;
+  min-height: 32px !important;
+}
+
+/* Asunto minimalista */
+.subject-field {
+  border-bottom: 1px solid rgba(var(--v-border-color), 0.08);
+  padding: 8px 0;
+}
+
+.subject-field :deep(.v-field__input) {
+  padding: 4px 0 !important;
+  min-height: 32px !important;
+  font-weight: 500;
+}
+
+/* Editor wrapper */
+.editor-wrapper {
+  margin-top: 12px;
+  border: 1px solid rgba(var(--v-border-color), 0.08);
+  border-radius: 6px;
+  overflow: hidden;
+  transition: all 0.2s ease;
+}
+
+.editor-wrapper:focus-within {
+  border-color: rgba(var(--v-theme-primary), 0.3);
+  box-shadow: 0 0 0 1px rgba(var(--v-theme-primary), 0.1);
+}
+
+/* Mini toolbar */
+.mini-toolbar {
+  display: flex;
+  align-items: center;
+  padding: 6px 8px;
+  background: rgba(var(--v-theme-surface-variant), 0.05);
+  border-bottom: 1px solid rgba(var(--v-border-color), 0.08);
+  gap: 4px;
+}
+
+.format-buttons {
+  display: flex;
+  gap: 2px;
+}
+
+.format-buttons .v-btn {
+  min-width: 28px !important;
+  height: 28px !important;
+  opacity: 0.7;
+  transition: all 0.15s ease;
+}
+
+.format-buttons .v-btn:hover {
+  opacity: 1;
+  background: rgba(var(--v-theme-primary), 0.08);
+}
+
+.toolbar-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.toolbar-actions .v-btn {
+  height: 24px !important;
+  padding: 0 8px !important;
+}
+
+.ai-btn-mini {
+  background: rgba(var(--v-theme-primary), 0.1) !important;
+}
+
+.ai-btn-mini:hover {
+  background: rgba(var(--v-theme-primary), 0.15) !important;
+}
+
+/* Textarea minimalista */
+.content-textarea-mini {
+  font-size: 0.875rem !important;
+  line-height: 1.5 !important;
+  padding: 12px !important;
+}
+
+.content-textarea-mini :deep(.v-field__input) {
+  padding: 0 !important;
+}
+
+/* Mini status bar */
+.mini-status-bar {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 12px;
+  background: rgba(var(--v-theme-surface-variant), 0.03);
+  border-top: 1px solid rgba(var(--v-border-color), 0.08);
+}
+
+/* Attachments minimalista */
+.attachments-mini {
+  margin-top: 12px;
+  padding: 8px 12px;
+  background: rgba(var(--v-theme-surface-variant), 0.05);
+  border-radius: 6px;
+  border: 1px solid rgba(var(--v-border-color), 0.08);
+}
+
+.attachments-header-mini {
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
+  color: rgba(var(--v-theme-on-surface), 0.7);
+}
+
+.attachment-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.attachment-chip {
+  height: 22px !important;
+  font-size: 0.75rem !important;
+}
+
+/* Footer de acciones */
+.actions-footer {
+  background: rgba(var(--v-theme-surface-variant), 0.03);
+  border-top: 1px solid rgba(var(--v-border-color), 0.08);
+}
+
+.send-btn-mini {
+  background: rgb(var(--v-theme-primary)) !important;
+  color: white !important;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+  padding: 0 16px !important;
+}
+
+.send-btn-mini:hover {
+  box-shadow: 0 2px 8px rgba(var(--v-theme-primary), 0.3);
+}
+
+/* Botón de adjuntar más visible */
+.attach-btn {
+  border-color: rgba(var(--v-theme-primary), 0.5) !important;
+  color: rgb(var(--v-theme-primary)) !important;
+}
+
+.attach-btn:hover {
+  background: rgba(var(--v-theme-primary), 0.08) !important;
+  border-color: rgb(var(--v-theme-primary)) !important;
+}
+
+/* Menús minimalistas */
+.minimal-menu {
+  border-radius: 6px !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08) !important;
+  border: 1px solid rgba(var(--v-border-color), 0.08) !important;
+}
+
+.minimal-menu .v-list-item {
+  min-height: 32px !important;
+  padding: 4px 12px !important;
+}
+
+.minimal-menu .v-list-item-title {
+  font-size: 0.813rem !important;
+}
+
+/* Snackbar de alertas */
+.alert-snackbar {
+  margin-top: 8px !important;
+}
+
+.alert-snackbar :deep(.v-snackbar__wrapper) {
+  min-width: 250px !important;
+  max-width: 350px !important;
+}
+
+.alert-snackbar :deep(.v-snackbar__content) {
+  padding: 12px 16px !important;
+  font-size: 0.875rem !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+/* Animación de rotación */
+@keyframes rotating {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.rotating {
+  animation: rotating 1.5s linear infinite;
+}
+
+/* Eliminamos padding y márgenes innecesarios */
+.v-field--variant-plain :deep(.v-field__overlay) {
+  display: none;
+}
+
+.v-field--variant-plain :deep(.v-field__outline) {
+  display: none;
+}
+
+.v-input :deep(.v-input__details) {
+  display: none !important;
+}
+
+/* Responsive para móviles */
 @media (max-width: 600px) {
-  .v-dialog {
+  .compose-dialog {
     margin: 0 !important;
   }
   
-  .v-dialog .v-card {
+  .compose-card {
     border-radius: 0 !important;
     height: 100vh;
+    max-height: 100vh;
+  }
+  
+  .form-container {
+    padding: 12px;
+  }
+  
+  .recipient-chips-inline {
+    max-width: 100%;
+    margin-top: 4px;
+  }
+  
+  .mini-toolbar {
+    flex-wrap: wrap;
+    padding: 8px;
+  }
+  
+  .toolbar-actions {
+    width: 100%;
+    justify-content: flex-end;
+    margin-top: 4px;
+  }
+  
+  .actions-footer .d-flex {
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .actions-footer .d-flex > div {
+    width: 100%;
+    justify-content: center;
   }
 }
 
-.format-buttons .v-btn-group .v-btn:not(:last-child) {
-  border-right: none !important;
+/* Optimizaciones adicionales para reducir espacio */
+.v-btn--density-compact {
+  height: 24px !important;
 }
 
-.format-buttons .v-btn-group .v-btn {
-  border-radius: 4px !important;
-  margin-right: 2px;
+.v-btn--size-x-small {
+  height: 24px !important;
+  font-size: 0.75rem !important;
 }
 
-/* Remove logical/inline end border that Vuetify or global styles may add
-   (fixes the dark vertical line to the right of the B/I/U toggle buttons) */
-.no-border-inline-end .v-btn,
-.format-buttons.no-border-inline-end .v-btn,
-.format-buttons.no-border-inline-end .v-btn-group .v-btn {
-  border-inline-end: none !important;
-  border-inline-end-color: transparent !important;
-  box-shadow: none !important;
+.v-btn--size-small {
+  height: 32px !important;
+  font-size: 0.813rem !important;
 }
 
-/* Extra safety for physical right border in some browsers/themes */
-.no-border-inline-end .v-btn:not(:last-child),
-.format-buttons.no-border-inline-end .v-btn:not(:last-child) {
-  border-right: none !important;
+.v-chip--size-x-small {
+  height: 20px !important;
+  font-size: 0.688rem !important;
 }
 
-/* Editor de texto con preview */
-.text-editor-container {
-  position: relative;
+/* Transiciones suaves */
+* {
+  transition-property: background-color, border-color, opacity, transform, box-shadow;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
-.formatted-preview {
-  min-height: 240px;
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-  border-radius: 4px;
-  background-color: rgb(var(--v-theme-surface));
-  font-family: system-ui, -apple-system, sans-serif;
-  line-height: 1.6;
-  cursor: text;
-  white-space: pre-wrap;
-  word-wrap: break-word;
+/* Focus states minimalistas */
+.v-field:focus-within {
+  color: rgb(var(--v-theme-primary));
 }
 
-.formatted-preview strong {
-  font-weight: bold;
+button:focus-visible {
+  outline: 2px solid rgba(var(--v-theme-primary), 0.2);
+  outline-offset: 1px;
 }
 
-.formatted-preview em {
-  font-style: italic;
+/* Hover states sutiles */
+.v-btn--variant-text:hover {
+  background: rgba(var(--v-theme-on-surface), 0.04);
 }
 
-.formatted-preview u {
-  text-decoration: underline;
+.v-btn--variant-outlined:hover {
+  background: rgba(var(--v-theme-primary), 0.04);
 }
 
-.textarea-hidden {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-  z-index: -1;
+/* Scrollbar personalizada y minimalista */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
 }
 
-.preview-toggle {
-  position: absolute !important;
-  top: 8px;
-  right: 8px;
-  z-index: 2;
-  background-color: rgba(var(--v-theme-surface), 0.9) !important;
-  backdrop-filter: blur(4px);
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(var(--v-theme-on-surface), 0.1);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--v-theme-on-surface), 0.2);
+}
+
+/* Override específico para el placeholder del textarea: usar color secondary */
+.content-textarea-mini :deep(.v-field__input input::placeholder),
+.content-textarea-mini :deep(.v-field__input textarea::placeholder),
+.content-textarea-mini :deep(textarea::placeholder) {
+  /* Usar el color secundario del tema; ajustar opacidad si se desea */
+  color: rgb(var(--v-theme-secondary)) !important;
+  opacity: 0.9 !important; /* ligeramente menos opaco que el texto normal */
+  -webkit-text-fill-color: rgb(var(--v-theme-secondary)) !important;
+}
+
+/* Eliminar completamente todos los degradados del textarea */
+.content-textarea-mini .v-field--variant-plain .v-field__overlay,
+.content-textarea-mini .v-field__overlay,
+.content-textarea-mini .v-field__field,
+.content-textarea-mini .v-input__control,
+.content-textarea-mini .v-textarea .v-field,
+.content-textarea-mini .v-field--variant-plain,
+.v-field--variant-outlined .v-field__overlay,
+.v-textarea .v-field__field {
+  background: transparent !important;
+  background-image: none !important;
+  background-color: transparent !important;
+}
+
+/* Asegurar que el textarea tenga fondo sólido y texto visible */
+.content-textarea-mini textarea,
+.content-textarea-mini .v-field__input textarea {
+  background: rgb(var(--v-theme-surface)) !important;
+  background-image: none !important;
+  color: rgb(var(--v-theme-on-surface)) !important;
+  opacity: 1 !important;
+}
+
+/* Eliminar cualquier degradado del contenedor del editor */
+.editor-wrapper,
+.editor-wrapper .v-input,
+.editor-wrapper .v-field {
+  background: rgb(var(--v-theme-surface)) !important;
+  background-image: none !important;
+}
+
+/* Si el degradado viene del contenedor, añade también */
+.ai-content,
+.ai-tab-content {
+  background: transparent !important;
+}
+
+/* Estilos mejorados para las píldoras de archivos */
+.file-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(var(--v-theme-primary), 0.08);
+  border: 1px solid rgba(var(--v-theme-primary), 0.2);
+  border-radius: 20px;
+  transition: all 0.2s ease;
+  margin: 4px;
+  max-width: 300px;
+}
+
+.file-pill:hover {
+  background: rgba(var(--v-theme-primary), 0.12);
+  border-color: rgba(var(--v-theme-primary), 0.3);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(var(--v-theme-primary), 0.15);
+}
+
+.file-pill .file-icon {
+  flex-shrink: 0;
+  color: rgb(var(--v-theme-primary));
+}
+
+.file-pill .file-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.file-pill .file-size {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  color: rgb(var(--v-theme-on-surface-variant));
+  opacity: 0.7;
+  margin-left: 4px;
+}
+
+.file-pill .remove-btn {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(var(--v-theme-error), 0.1);
+  color: rgb(var(--v-theme-error));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin-left: 4px;
+}
+
+.file-pill .remove-btn:hover {
+  background: rgba(var(--v-theme-error), 0.2);
+  transform: scale(1.1);
+}
+
+/* Para modo oscuro */
+.v-theme--dark .file-pill {
+  background: rgba(var(--v-theme-primary), 0.15);
+  border-color: rgba(var(--v-theme-primary), 0.3);
+}
+
+.v-theme--dark .file-pill:hover {
+  background: rgba(var(--v-theme-primary), 0.25);
+  border-color: rgba(var(--v-theme-primary), 0.4);
+}
+
+.content-textarea-mini :deep(.v-field__field),
+.content-textarea-mini :deep(.v-input__control),
+.content-textarea-mini :deep(.v-textarea .v-field) {
+  background: transparent !important;
+  background-image: none !important;
+  background-color: transparent !important;
+  opacity: 1 !important;
+}
+
+/* Asegurar que el textarea tenga fondo sólido y texto visible */
+.content-textarea-mini textarea,
+.content-textarea-mini .v-field__input textarea,
+.content-textarea-mini :deep(textarea),
+.content-textarea-mini :deep(.v-field__input),
+.content-textarea-mini :deep(.v-field__input textarea) {
+  background: rgb(var(--v-theme-surface)) !important;
+  background-image: none !important;
+  background-color: rgb(var(--v-theme-surface)) !important;
+  color: rgb(var(--v-theme-on-surface)) !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: rgb(var(--v-theme-on-surface)) !important;
+}
+
+/* Eliminar cualquier degradado del contenedor del editor */
+.editor-wrapper,
+.editor-wrapper .v-input,
+.editor-wrapper .v-field,
+.editor-wrapper :deep(.v-input),
+.editor-wrapper :deep(.v-field) {
+  background: rgb(var(--v-theme-surface)) !important;
+  background-image: none !important;
+  background-color: rgb(var(--v-theme-surface)) !important;
+}
+
+/* Forzar visibilidad del placeholder */
+.content-textarea-mini :deep(.v-field__input input::placeholder),
+.content-textarea-mini :deep(.v-field__input textarea::placeholder) {
+  color: rgba(var(--v-theme-on-surface), 0.6) !important;
+  opacity: 0.6 !important;
+  -webkit-text-fill-color: rgba(var(--v-theme-on-surface), 0.6) !important;
+}
+
+/* Si el degradado viene del contenedor, añade también */
+.ai-content,
+.ai-tab-content {
+  background: transparent !important;
+}
+
+/* Eliminar cualquier filter o mask que pueda estar causando opacidad */
+.content-textarea-mini,
+.content-textarea-mini *,
+.content-textarea-mini :deep(*) {
+  filter: none !important;
+  mask: none !important;
+  -webkit-mask: none !important;
 }
 </style>
