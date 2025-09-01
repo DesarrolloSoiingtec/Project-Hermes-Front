@@ -40,12 +40,6 @@ export default [
         permission: 'view_role', // Necesita este permiso para acceder
       },
       {
-        title: 'Usuarios',
-        to: { name: 'users' },
-        icon: { icon: 'ri-circle-fill' },
-        permission: 'view_user', // Necesita este permiso para acceder
-      },
-      {
         title: 'SQL',
         to: { name: 'sql' },
         icon: { icon: 'ri-circle-fill' },
@@ -68,6 +62,24 @@ export default [
         to: { name: 'company' },
         icon: { icon: 'ri-circle-fill' },
         permission: 'view_company', // Necesita este permiso para acceder
+      },
+    ],
+  },
+  {
+    title: 'Autenticación',
+    icon: { icon: 'ri-id-card-line' },
+    children: [ // 🔹 El padre "configuración en este caso, solo se mostrará si alguno de sus hijos esta activo para el usuario"
+      {
+        title: 'Usuarios',
+        to: { name: 'usuarios' },
+        icon: { icon: 'ri-circle-fill' },
+        permission: 'view_user', // Necesita este permiso para acceder
+      },
+      {
+        title: 'Roles y Permisos',
+        to: { name: 'rolesPermisos' },
+        icon: { icon: 'ri-circle-fill' },
+        permission: 'view_role', // Necesita este permiso para acceder
       },
     ],
   },

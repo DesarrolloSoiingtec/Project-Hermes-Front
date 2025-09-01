@@ -62,12 +62,6 @@ const router = createRouter({
         meta: { permission: 'all' } // Actualizado el permiso
       },
       {
-        path: '/Remitentes',
-        name: 'remitentes',
-        component: () => import('@/pages/Activity/senders.vue'),
-        meta: { permission: 'all' } // Actualizado el permiso
-      },
-      {
         path: '/Destinatarios',
         name: 'destinatarios',
         component: () => import('@/pages/Activity/recipients.vue'),
@@ -92,15 +86,9 @@ const router = createRouter({
         meta: { permission: 'view_company' } // Agregar permiso
     },
     {
-        path: '/users',
-        name: 'users',
-        component: () => import('@/pages/permission/users.vue'),
-        meta: { permission: 'view_user' } // Agregar permiso
-    },
-    {
-        path: '/users',
-        name: 'users',
-        component: () => import('@/pages/permission/users.vue'),
+        path: '/usuarios',
+        name: 'usuarios',
+        component: () => import('@/pages/Authentication/Users.vue'),
         meta: { permission: 'view_user' } // Agregar permiso
     },
     {
@@ -108,6 +96,15 @@ const router = createRouter({
         name: 'correos',
         component: () => import('@/pages/drawUpPage/index.vue'),
         meta: { permission: 'view_correos' } // Agregar permiso
+    },
+    {
+        path: '/mail',
+        name: 'mail',
+        component: () => import('@/pages/Mail/Index.vue'),
+        meta: { 
+            permission: 'view_correos',
+            layout: 'blank'
+        }
     },
     ]].map(route => recursiveLayouts(route)),
   ],
